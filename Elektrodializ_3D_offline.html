@@ -2607,7 +2607,7 @@ function electronsStep(dt){
   for(var w=0;w<2;w++){
     var wr=wires[w];
     for(var q=0;q<per;q++){
-      var idx=w*per+q, t=((q/per)+elPhase)%1; if(wr&&wr.dir<0)t=1-t;
+      var idx=w*per+q, t=((q/per+elPhase)%1+1)%1; if(wr&&wr.dir<0)t=1-t;
       if(on&&wr){wr.curve.getPointAt(t,v);pa[idx*3]=v.x;pa[idx*3+1]=v.y;pa[idx*3+2]=v.z;ca[idx*3]=cE.r;ca[idx*3+1]=cE.g;ca[idx*3+2]=cE.b;}
       else{pa[idx*3+1]=-999;ca[idx*3]=ca[idx*3+1]=ca[idx*3+2]=0;}
     }
@@ -3001,8 +3001,15 @@ if(reduceMotion){camera.position.copy(pFinal);st.paused=true;syncControls();}
 else{camera.position.copy(pFinal.clone().multiplyScalar(1.7).add(new V3(-6,3,0)));flyTo(pFinal,new V3(0,.4,0),1.8);}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){drawPSU();drawCharts();});
 var last=performance.now(), uiT=0, chT=0;
+var frameErr=false;
 function frame(now){
-  var dt=Math.min((now-last)/1000,.1); last=now;
+  // следующий кадр заказываем сразу: ошибка в одном кадре не должна останавливать модель
+  requestAnimationFrame(frame);
+  try{step(now);}catch(e){if(!frameErr){frameErr=true;console.error(e);}}
+}
+function step(now){
+  // метка первого кадра бывает раньше performance.now() при запуске — шаг не может быть отрицательным
+  var dt=Math.max(0,Math.min((now-last)/1000,.1)); last=Math.max(last,now);
   var dtp=st.paused?0:dt*st.speed;
   if(dtp>0){var n=Math.max(1,Math.ceil(dtp/.02)),h=dtp/n;for(var i=0;i<n;i++)physics(h);}
   fxStep(dtp); electronsStep(st.paused?0:dt*Math.min(st.speed,2));
@@ -3013,7 +3020,6 @@ function frame(now){
   uiT+=dt; chT+=dt;
   if(uiT>.2){uiT=0;updateKPI();}
   if(chT>.35){chT=0;drawCharts();}
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 })();

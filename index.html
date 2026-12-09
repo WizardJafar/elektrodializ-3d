@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Интерактивная 3D-модель электродиализного аппарата: как ток и ионообменные мембраны удаляют соли из воды и вытяжки из засолённой почвы.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Электродиализ в 3D">
+<meta property="og:description" content="Интерактивная 3D-модель электродиализного аппарата: как ток и ионообменные мембраны удаляют соли из воды и вытяжки из засолённой почвы.">
+<meta property="og:url" content="https://wizardjafar.github.io/elektrodializ-3d/">
+<meta property="og:image" content="https://wizardjafar.github.io/elektrodializ-3d/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Электродиализ в 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Интерактивная 3D-модель электродиализного аппарата: как ток и ионообменные мембраны удаляют ионы Na⁺, Ca²⁺, Mg²⁺, Cl⁻, SO₄²⁻ из солоноватой воды и вытяжки из засолённой почвы. Проточный режим, предельный ток, расщепление воды, энергия, графики, пошаговое объяснение.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;700&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: лабораторный стенд — 3D-аппарат слева, стойка управления справа, приборы и графики под аппаратом */
+:root{
+  --bg:#e9eef1; --surface:#f8fafb; --surface-2:#eef3f6; --ink:#0f2230; --mute:#53697a; --line:#c8d4dc;
+  --accent:#0d6d79; --accent-ink:#ffffff; --accent-soft:rgba(13,109,121,.12);
+  --ok:#14825a; --warn:#a96a06; --crit:#c2352b;
+  --na:#2f6fe4; --cl:#e0890c; --cem:#23935f; --aem:#8653cf; --don:#c63f78; --elx:#6b7a88;
+  --stage-a:#f9fbfc; --stage-b:#d9e3e9; --grid:rgba(15,34,48,.055); --chipbg:rgba(248,250,251,.86);
+  --font-display:'Geologica','Golos Text',system-ui,sans-serif;
+  --font-body:'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#091218; --surface:#0f1b23; --surface-2:#14222c; --ink:#e1ebf0; --mute:#8aa0ad; --line:#21323e;
+  --accent:#3ab3c0; --accent-ink:#05242b; --accent-soft:rgba(58,179,192,.14);
+  --ok:#3bcc8b; --warn:#f0ae3a; --crit:#ff6a5d;
+  --na:#6f9dff; --cl:#ffb340; --cem:#48c98c; --aem:#ae88f2; --don:#f06ea6; --elx:#8b9aa7;
+  --stage-a:#13222c; --stage-b:#060d12; --grid:rgba(225,235,240,.045); --chipbg:rgba(15,27,35,.84);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#091218; --surface:#0f1b23; --surface-2:#14222c; --ink:#e1ebf0; --mute:#8aa0ad; --line:#21323e;
+  --accent:#3ab3c0; --accent-ink:#05242b; --accent-soft:rgba(58,179,192,.14);
+  --ok:#3bcc8b; --warn:#f0ae3a; --crit:#ff6a5d;
+  --na:#6f9dff; --cl:#ffb340; --cem:#48c98c; --aem:#ae88f2; --don:#f06ea6; --elx:#8b9aa7;
+  --stage-a:#13222c; --stage-b:#060d12; --grid:rgba(225,235,240,.045); --chipbg:rgba(15,27,35,.84);
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--font-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1340px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+header.top{padding-block:26px 16px}
+.eyebrow{font:600 11.5px/1 var(--font-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+h1{font:700 clamp(30px,4.4vw,50px)/1.02 var(--font-display);letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
+.lead{margin:0;max-width:72ch;color:var(--mute);font-size:16px}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:18px;align-items:start;padding-block:6px 28px}
+.left{min-width:0;display:grid;gap:14px}
+@media (max-width:1080px){.app{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- сцена ---------- */
+.stage{position:relative;height:clamp(400px,66vh,660px);border-radius:18px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(120% 95% at 50% 18%,var(--stage-a),var(--stage-b));touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(75% 70% at 50% 60%,#000 30%,transparent 100%);mask-image:radial-gradient(75% 70% at 50% 60%,#000 30%,transparent 100%)}
+.stage.grabbing{cursor:grabbing}
+.stage canvas{display:block;width:100%;height:100%;position:relative}
+@media (max-width:700px){.stage{height:min(54vh,470px);min-height:330px;border-radius:14px}}
+.labels{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ov{position:absolute;z-index:4}
+.ov-tl{left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;pointer-events:none}
+.ov-tl>*{pointer-events:auto}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border-radius:999px;background:var(--chipbg);border:1px solid var(--line);
+  font:600 12.5px/1.2 var(--font-body);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);max-width:min(520px,100%)}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+.chip.ok::before{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 22%,transparent)}
+.chip.warn::before{background:var(--warn)}
+.chip.crit{border-color:var(--crit)}
+.chip.crit::before{background:var(--crit);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.views{margin-left:auto;display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--chipbg);border:1px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.views button{border:0;background:transparent;padding:5px 10px;border-radius:8px;font:500 12.5px/1.2 var(--font-body);color:var(--mute)}
+.views button:hover{color:var(--ink)}
+.views button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.ov-bl{left:12px;bottom:12px;max-width:calc(100% - 24px);pointer-events:none}
+.hint{margin:0;font-size:12px;color:var(--mute);background:var(--chipbg);padding:4px 9px;border-radius:8px;border:1px solid var(--line)}
+.hint.flash{color:var(--ink);border-color:var(--accent)}
+.ov-br{right:12px;bottom:12px}
+.tour-btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:11px;padding:9px 14px;background:var(--accent);color:var(--accent-ink);
+  font:600 13.5px/1.2 var(--font-body);box-shadow:0 6px 20px -8px rgba(0,0,0,.45)}
+.tour-btn svg{width:14px;height:14px}
+@media (max-width:700px){.hint{display:none}.views button{padding:5px 7px;font-size:12px}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.info{position:absolute;z-index:5;left:12px;bottom:12px;width:min(370px,calc(100% - 24px));padding:14px 16px 14px;box-shadow:0 14px 36px -18px rgba(0,0,0,.5)}
+.info h3{margin:0 26px 6px 0;font:600 16px/1.25 var(--font-display)}
+.info p{margin:0 0 8px;font-size:13.5px;color:var(--mute)}
+.info .live{margin:0;font:500 12.5px/1.45 var(--font-mono);color:var(--ink);background:var(--surface-2);border-radius:8px;padding:7px 9px}
+.x{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:8px;border:0;background:transparent;color:var(--mute);font-size:18px;line-height:1}
+.x:hover{background:var(--surface-2);color:var(--ink)}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);z-index:6}
+
+/* 3D-подписи */
+.lbl{font:600 12px/1.15 var(--font-body);color:var(--ink);background:var(--chipbg);border:1px solid var(--line);padding:3px 7px;border-radius:7px;
+  white-space:nowrap;text-align:center;transform:translateY(-2px)}
+.lbl small{display:block;font:500 10.5px/1.2 var(--font-mono);color:var(--mute);margin-top:1px}
+.lbl.mem{font-size:11px;padding:2px 6px}
+.lbl.cem{color:var(--cem);border-color:color-mix(in srgb,var(--cem) 50%,var(--line))}
+.lbl.aem{color:var(--aem);border-color:color-mix(in srgb,var(--aem) 50%,var(--line))}
+.lbl.el b{display:block}
+.lbl.el small{font-size:10px}
+.lbl.pipe{font-weight:500;font-size:11px}
+.lbl.dil{border-color:color-mix(in srgb,var(--na) 55%,var(--line))}
+.lbl.conc{border-color:color-mix(in srgb,var(--cl) 55%,var(--line))}
+@media (max-width:640px){.lbl{font-size:10.5px;padding:2px 5px}.lbl small{display:none}.lbl.pipe,.lbl.mem,.lbl.psu{display:none}.three .lbl.ech{display:none}}
+
+/* ---------- приборы ---------- */
+.kpis{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:10px}
+@media (max-width:860px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.k-lab{font:600 11px/1.2 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.kpi b{font:600 clamp(22px,2.4vw,30px)/1.1 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.k-sub{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.kbar{height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin-top:5px}
+.kbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:4px;transition:width .3s}
+
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:980px){.charts{grid-template-columns:1fr 1fr}.charts .chart:last-child{grid-column:1/-1}}
+@media (max-width:620px){.charts{grid-template-columns:1fr}}
+.chart{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px 10px;min-width:0}
+.chart figcaption{font:600 13.5px/1.3 var(--font-display);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:6px}
+.chart figcaption .lg{font:500 11.5px/1.3 var(--font-body);color:var(--mute);display:flex;gap:10px;flex-wrap:wrap}
+.lg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:5px;background:var(--c)}
+.lg i.dash{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+.chart canvas{display:block;width:100%;height:150px}
+.vbar{display:flex;height:22px;border-radius:7px;overflow:hidden;background:var(--surface-2);margin:8px 0 10px}
+.vbar span{display:block;height:100%;transition:flex-grow .4s}
+.vleg{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12.5px}
+.vleg li{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}
+.vleg li::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.vleg em{font:500 12px var(--font-mono);font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink)}
+.vleg span{color:var(--mute)}
+.vnote{font-size:12px;color:var(--mute);margin:8px 0 0}
+
+/* ---------- панель ---------- */
+.panel{position:sticky;top:max(12px,env(safe-area-inset-top,0px));background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:16px}
+@media (max-width:1080px){.panel{position:static}}
+.power{display:grid;grid-template-columns:1fr auto auto;gap:8px}
+.btn-power{display:flex;align-items:center;gap:10px;justify-content:center;border:0;border-radius:12px;padding:12px 14px;background:var(--ink);color:var(--bg);font-weight:600}
+.btn-power .led{width:10px;height:10px;border-radius:50%;background:#7a8792}
+.btn-power[aria-pressed="true"] .led{background:#3ee08f;box-shadow:0 0 10px #3ee08f}
+.btn-ghost{border:1px solid var(--line);background:transparent;border-radius:12px;padding:10px 12px;font-weight:500;font-size:14px}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-ghost[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.ctl{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}
+.ctl legend,.ctl .lab{font:600 11px/1.2 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:0;margin-bottom:8px}
+.ctl .lab{margin:0}
+.opts{display:grid;gap:6px}
+.opt{position:relative;display:block}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt span{display:block;border:1px solid var(--line);border-radius:11px;padding:8px 11px;cursor:pointer;transition:border-color .15s,background .15s}
+.opt span b{display:block;font-weight:600;font-size:14px}
+.opt span small{display:block;font-size:12px;color:var(--mute);line-height:1.35}
+.opt input:checked+span{border-color:var(--accent);background:var(--accent-soft)}
+.opt input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:3px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line)}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:7px 6px;border-radius:8px;font-size:13.5px;font-weight:500;color:var(--mute);cursor:pointer}
+.seg input:checked+span{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:1px}
+.rng{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:baseline}
+.rng label{font-size:14px;font-weight:500}
+.rng output{font:600 14px var(--font-mono);font-variant-numeric:tabular-nums}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:2px 0}
+.rng .help{grid-column:1/-1;font-size:12px;color:var(--mute);margin:0}
+.rng.off{opacity:.45}
+.rng .tg.auto{grid-column:1/-1;font-size:13.5px;margin-top:2px}
+.toggles{display:grid;gap:8px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;cursor:pointer}
+.tg input{appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0;transition:background .15s}
+.tg input::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.tg input:checked{background:var(--accent)}
+.tg input:checked::after{transform:translateX(16px)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13px}
+.legend span{display:flex;align-items:center;gap:7px;min-width:0}
+.legend span::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--c);flex:none;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25)}
+.legend span.sq::before{border-radius:3px;box-shadow:none}
+.legend .wide{grid-column:1/-1;color:var(--mute);font-size:12px}
+hr.sep{border:0;border-top:1px solid var(--line);margin:0}
+
+/* ---------- тексты ---------- */
+section.block{padding-block:10px 26px}
+.block h2{font:700 clamp(22px,2.6vw,30px)/1.15 var(--font-display);letter-spacing:-.015em;margin:0 0 6px;text-wrap:balance}
+.block .sub{margin:0 0 16px;color:var(--mute);max-width:70ch}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0;counter-reset:st}
+@media (max-width:980px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}}
+.steps li{counter-increment:st;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.steps li::before{content:counter(st);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:600 13px var(--font-mono);margin-bottom:8px}
+.steps b{display:block;font:600 15px/1.3 var(--font-display);margin-bottom:4px}
+.steps p{margin:0;font-size:14px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:980px){.cols{grid-template-columns:1fr}}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.col h3{margin:0 0 8px;font:600 16px/1.3 var(--font-display)}
+.col p,.col li{font-size:14px;color:var(--mute)}
+.col p{margin:0 0 8px}
+.col ul{margin:0;padding-left:18px}
+.eq{font:500 13.5px/1.5 var(--font-mono);background:var(--surface-2);border-radius:9px;padding:8px 10px;color:var(--ink);margin:0 0 8px;overflow-x:auto;white-space:nowrap}
+.eq small{display:block;font:500 11.5px var(--font-body);color:var(--mute);white-space:normal}
+.params{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.params th,.params td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.params tr:last-child td{border-bottom:0}
+.params th{font:600 11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.params td:nth-child(2){font-family:var(--font-mono);font-size:13px;white-space:nowrap}
+.params td:last-child{color:var(--mute)}
+footer.foot{padding-block:4px 36px;color:var(--mute);font-size:12.5px}
+.tourcard{position:absolute;z-index:6;left:50%;bottom:12px;transform:translateX(-50%);width:min(580px,calc(100% - 24px));padding:14px 18px 12px;box-shadow:0 18px 40px -18px rgba(0,0,0,.55)}
+.t-step{margin:0 0 4px;font:600 11px/1.2 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.tourcard h3{margin:0 28px 6px 0;font:600 18px/1.25 var(--font-display);text-wrap:balance}
+.tourcard p#tourD{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.t-nav{display:flex;align-items:center;gap:10px}
+.t-nav .btn-ghost{padding:8px 12px}
+.btn-next{margin-left:auto;border:0;border-radius:11px;padding:9px 16px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.dots{display:flex;gap:6px;flex:1;justify-content:center}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.stage.touring .tour-btn,.stage.touring .hint{display:none}
+@media (max-width:700px){.tourcard{padding:12px 14px 10px}.tourcard h3{font-size:16px}.tourcard p#tourD{font-size:13px;margin-bottom:8px}}
+.micro{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;overflow:hidden}
+.micro canvas{display:block;width:100%;height:280px}
+@media (max-width:700px){.micro canvas{height:520px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top wrap">
+  <p class="eyebrow">Интерактивная модель · электрохимия · водоподготовка</p>
+  <h1>Электродиализ в 3D</h1>
+  <p class="lead">Как постоянный ток и ионообменные мембраны вытягивают соли из воды и почвенного раствора. Ионы движутся по физическим законам, а ток, предельный ток и расход энергии модель считает для аппарата с мембранами 60 × 20 см.</p>
+</header>
+
+<main class="wrap app">
+  <section class="left" aria-label="Модель">
+    <div id="stage" class="stage">
+      <div class="ov ov-tl">
+        <span id="chip" class="chip" role="status" aria-live="polite">Загрузка модели…</span>
+        <div class="views" role="group" aria-label="Ракурс">
+          <button type="button" data-view="iso" aria-pressed="true">Общий</button>
+          <button type="button" data-view="front" aria-pressed="false">Спереди</button>
+          <button type="button" data-view="top" aria-pressed="false">Сверху</button>
+          <button type="button" data-view="mem" aria-pressed="false">Мембрана</button>
+        </div>
+      </div>
+      <p class="ov ov-bl hint" id="hint">Тяните, чтобы повернуть · Ctrl + колесо или щипок — масштаб · нажмите на деталь, чтобы узнать, что это</p>
+      <button type="button" id="tourBtn" class="ov ov-br tour-btn"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>Пошаговое объяснение</button>
+      <div id="info" class="card info" hidden>
+        <button type="button" class="x" id="infoX" aria-label="Закрыть">×</button>
+        <h3 id="infoT"></h3><p id="infoD"></p><p class="live" id="infoL"></p>
+      </div>
+      <div id="tour" class="card tourcard" hidden role="dialog" aria-labelledby="tourT">
+        <button type="button" class="x" id="tourX" aria-label="Закрыть объяснение">×</button>
+        <p class="t-step" id="tourN"></p>
+        <h3 id="tourT"></h3>
+        <p id="tourD"></p>
+        <div class="t-nav"><button type="button" class="btn-ghost" id="tourPrev">Назад</button><div class="dots" id="tourDots" aria-hidden="true"></div><button type="button" class="btn-next" id="tourNext">Дальше</button></div>
+      </div>
+      <div id="fallback" class="fallback" hidden><p>Не получилось запустить 3D-графику. Для модели нужен интернет: библиотека 3D загружается из сети. Если интернет есть, откройте страницу в свежем Chrome, Edge, Firefox или Safari.</p></div>
+    </div>
+
+    <div class="kpis" aria-live="off">
+      <div class="kpi"><span class="k-lab">Удалено солей</span><b id="kRem">—</b><span class="k-sub" id="kRemSub">—</span><div class="kbar"><i id="kRemBar"></i></div></div>
+      <div class="kpi"><span class="k-lab">Ток</span><b id="kI">—</b><span class="k-sub" id="kISub">—</span></div>
+      <div class="kpi"><span class="k-lab">Выход по току</span><b id="kEta">—</b><span class="k-sub">доля тока, которая уносит соль</span></div>
+      <div class="kpi"><span class="k-lab">Энергия</span><b id="kE">—</b><span class="k-sub" id="kESub">кВт·ч на 1 м³ очищенной воды</span></div>
+    </div>
+
+    <div class="charts">
+      <figure class="chart">
+        <figcaption>Солёность, г/л <span class="lg"><span><i style="--c:var(--na)"></i><span id="lgD">Д на выходе</span></span><span><i style="--c:var(--cl)"></i><span id="lgC">К на выходе</span></span><span><i class="dash" style="--c:var(--mute)"></i>исходный раствор</span></span></figcaption>
+        <canvas id="ch1" aria-label="График солёности во времени"></canvas>
+      </figure>
+      <figure class="chart">
+        <figcaption>Плотность тока, А/м² <span class="lg"><span><i style="--c:var(--accent)"></i>у выхода камеры Д</span><span><i class="dash" style="--c:var(--crit)"></i>предельный ток</span></span></figcaption>
+        <canvas id="ch2" aria-label="График плотности тока и предельного тока"></canvas>
+      </figure>
+      <figure class="chart">
+        <figcaption>Куда уходит напряжение</figcaption>
+        <div id="vbar" class="vbar" aria-hidden="true"></div>
+        <ul id="vleg" class="vleg"></ul>
+        <p class="vnote" id="vnote"></p>
+      </figure>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="Управление моделью">
+    <div class="power">
+      <button type="button" id="power" class="btn-power" aria-pressed="true"><span class="led" aria-hidden="true"></span><span id="powerTxt">Выключить ток</span></button>
+      <button type="button" id="pause" class="btn-ghost" aria-pressed="false">Пауза</button>
+      <button type="button" id="reset" class="btn-ghost">Сначала</button>
+    </div>
+
+    <fieldset class="ctl"><legend>Раствор</legend>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="preset" value="soil" checked><span><b>Вытяжка из засолённой почвы</b><small>Na⁺, Ca²⁺, Mg²⁺, Cl⁻, SO₄²⁻ · ≈ 3,8 г/л · условный пример</small></span></label>
+        <label class="opt"><input type="radio" name="preset" value="brackish"><span><b>Солоноватая вода</b><small>NaCl · 3 г/л</small></span></label>
+        <label class="opt"><input type="radio" name="preset" value="sea"><span><b>Морская вода</b><small>≈ 35 г/л · средний состав</small></span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="ctl"><legend>Режим</legend>
+      <div class="seg">
+        <label><input type="radio" name="mode" value="flow" checked><span>Проточный</span></label>
+        <label><input type="radio" name="mode" value="batch"><span>Без протока</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="ctl"><legend>Пар камер в пакете</legend>
+      <div class="seg">
+        <label><input type="radio" name="pairs" value="1"><span>1 пара</span></label>
+        <label><input type="radio" name="pairs" value="3" checked><span>3 пары</span></label>
+      </div>
+    </fieldset>
+
+    <hr class="sep">
+
+    <div class="ctl rng" id="rV">
+      <label for="volt">Напряжение источника</label><output id="voltOut" for="volt">—</output>
+      <input id="volt" type="range" min="0" max="7" step="0.05" value="2.5">
+      <label class="tg auto">Держать 75 % от предельного тока<input type="checkbox" id="autoV" checked></label>
+      <p class="help">Сдвиньте ползунок, чтобы управлять вручную, — например, поднять ток выше предела.</p>
+    </div>
+    <div class="ctl rng" id="rF">
+      <label for="flow">Скорость потока</label><output id="flowOut" for="flow">—</output>
+      <input id="flow" type="range" min="1" max="10" step="0.5" value="3">
+      <p class="help">Быстрее поток — меньше времени в камере, но выше предельный ток.</p>
+    </div>
+    <div class="ctl rng" id="rP">
+      <label for="perm">Селективность мембран</label><output id="permOut" for="perm">—</output>
+      <input id="perm" type="range" min="80" max="100" step="1" value="95">
+      <p class="help">Какая доля ионов «чужого» знака задерживается мембраной.</p>
+    </div>
+    <fieldset class="ctl"><legend>Скорость времени</legend>
+      <div class="seg" id="speedSeg">
+        <label><input type="radio" name="speed" value="0.5"><span>×0,5</span></label>
+        <label><input type="radio" name="speed" value="1" checked><span>×1</span></label>
+        <label><input type="radio" name="speed" value="2"><span>×2</span></label>
+        <label><input type="radio" name="speed" value="5"><span>×5</span></label>
+        <label><input type="radio" name="speed" value="10"><span>×10</span></label>
+      </div>
+    </fieldset>
+
+    <div class="toggles">
+      <label class="tg">Подписи на модели<input type="checkbox" id="tLabels" checked></label>
+      <label class="tg">Стрелки электрического поля<input type="checkbox" id="tField"></label>
+      <label class="tg">Медленно вращать<input type="checkbox" id="tRotate"></label>
+    </div>
+
+    <hr class="sep">
+    <div class="legend" id="legend"></div>
+  </aside>
+</main>
+
+<section class="wrap block" aria-labelledby="h-micro">
+  <h2 id="h-micro">Что происходит внутри мембраны</h2>
+  <p class="sub">Ионообменная мембрана — это полимер с закреплёнными заряженными группами. Ион с тем же зарядом, что у групп, отталкивается и отскакивает. Ион с противоположным зарядом перескакивает от группы к группе и проходит насквозь.</p>
+  <div class="micro">
+    <canvas id="micro" aria-label="Анимация: катионы проходят через катионообменную мембрану, анионы — через анионообменную, ионы другого знака отскакивают"></canvas>
+  </div>
+</section>
+
+<section class="wrap block" aria-labelledby="h-how">
+  <h2 id="h-how">Как работает электродиализ</h2>
+  <p class="sub">Аппарат — это пакет тонких камер, разделённых мембранами двух типов, которые чередуются. По краям стоят электроды.</p>
+  <ol class="steps">
+    <li><b>Раствор подают в камеры</b><p>Одна и та же солёная вода идёт в камеры обессоливания (Д) и в камеры концентрата (К).</p></li>
+    <li><b>Включают постоянный ток</b><p>Катионы (Na⁺, Ca²⁺, Mg²⁺) тянутся к катоду (−), анионы (Cl⁻, SO₄²⁻) — к аноду (+).</p></li>
+    <li><b>Мембраны сортируют ионы</b><p>Катионообменная мембрана пропускает только катионы, анионообменная — только анионы. Из камеры Д ионы уходят через обе стенки, а в камере К застревают.</p></li>
+    <li><b>Выходят два потока</b><p>Из камер Д течёт обессоленная вода, из камер К — рассол, в котором собраны соли.</p></li>
+  </ol>
+</section>
+
+<section class="wrap block" aria-labelledby="h-more">
+  <h2 id="h-more">Что важно понимать</h2>
+  <div class="cols">
+    <div class="col">
+      <h3>Реакции на электродах</h3>
+      <p class="eq">Катод (−): 2H₂O + 2e⁻ → H₂↑ + 2OH⁻</p>
+      <p class="eq">Анод (+): 2H₂O → O₂↑ + 4H⁺ + 4e⁻<small>если в растворе есть хлориды, на аноде выделяется и хлор: 2Cl⁻ → Cl₂↑ + 2e⁻</small></p>
+      <p>Электроны идут только по проводам. В растворе ток переносят ионы. Поэтому электродные камеры в настоящих аппаратах промывают отдельным раствором.</p>
+    </div>
+    <div class="col">
+      <h3>Почему нельзя просто поднять напряжение</h3>
+      <p>Чем чище становится вода в камере Д, тем хуже она проводит ток. Возле мембраны ионы заканчиваются быстрее, чем подходят новые. Ток, при котором это происходит, называют <b>предельным</b>.</p>
+      <p>Выше предела вода у мембраны начинает распадаться на H⁺ и OH⁻: энергия тратится, а соли почти не убывают. В модели это видно по вспышкам у мембран и по падению выхода по току.</p>
+    </div>
+    <div class="col">
+      <h3>Где применяют</h3>
+      <ul>
+        <li>опреснение солоноватых подземных вод;</li>
+        <li>очистка дренажных и сточных вод от солей;</li>
+        <li>пищевая промышленность, например обессоливание молочной сыворотки;</li>
+        <li>в почвоведении — очистка и анализ водных вытяжек. Для самих засолённых грунтов изучают родственный способ — электрокинетическую промывку.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap block" aria-labelledby="h-model">
+  <h2 id="h-model">Что заложено в модель</h2>
+  <p class="sub">Модель учебная. Числа показывают порядок величин и то, как параметры влияют друг на друга. Это не расчёт настоящей установки.</p>
+  <div class="tbl">
+    <table class="params">
+      <thead><tr><th>Параметр</th><th>Значение</th><th>Пояснение</th></tr></thead>
+      <tbody>
+        <tr><td>Мембрана</td><td>60 × 20 см</td><td>поток идёт вдоль длинной стороны, от задней стенки к передней</td></tr>
+        <tr><td>Зазор камеры</td><td>0,5 мм</td><td>на экране толщина камер увеличена в тысячи раз, иначе их не видно</td></tr>
+        <tr><td>Сопротивление мембран</td><td>2,5 и 3,0 Ом·см²</td><td>катионо- и анионообменная, принято в модели</td></tr>
+        <tr><td>Напряжение на электродных реакциях</td><td>≈ 1,8 В</td><td>разложение воды (не меньше 1,23 В) плюс перенапряжение; ниже ток не идёт</td></tr>
+        <tr><td>Подвижности, коэффициенты диффузии и электропроводности ионов</td><td>25 °C</td><td>справочные значения (CRC Handbook of Chemistry and Physics); при высокой концентрации введена поправка</td></tr>
+        <tr><td>Предельный ток</td><td>формула Пирса</td><td>диффузионный слой ≈ 0,1 мм при скорости 5 см/с и ≈ 0,35 мм без протока</td></tr>
+        <tr><td>Мембранный потенциал</td><td>по Нернсту</td><td>чем больше разница концентраций между камерами, тем больше напряжение «против»</td></tr>
+        <tr><td>Состав вытяжки из почвы</td><td>≈ 3,8 г/л</td><td>условный пример засолённой почвы, а не данные конкретного поля</td></tr>
+        <tr><td>Шарики на экране</td><td>—</td><td>каждый шарик — порция ионов; хаотичное движение и дрейф показаны ускоренно</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<footer class="wrap foot">Ионы окрашены по знаку заряда: холодные цвета — катионы, тёплые — анионы. Зелёная мембрана — катионообменная, фиолетовая — анионообменная.</footer>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/CSS2DRenderer.js"></script>
+<script src="vendor/RoomEnvironment.js"></script>
+<script src="vendor/RoundedBoxGeometry.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function fmt(x,d){if(d===undefined)d=1;if(!isFinite(x))return '—';var s=x.toFixed(d);if(s.indexOf('-')===0)s='−'+s.slice(1);return s.replace('.',',');}
+function fmtGL(x){return x>=10?fmt(x,1):fmt(x,2);}
+function clamp(v,a,b){return v<a?a:v>b?b:v;}
+function gauss(){return (Math.random()+Math.random()+Math.random()-1.5)*2;}
+var reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+if(!window.THREE||!THREE.OrbitControls||!THREE.CSS2DRenderer||!THREE.RoomEnvironment||!THREE.RoundedBoxGeometry){ $('fallback').hidden=false; $('chip').textContent='3D не загрузилась'; return; }
+
+/* ================= Справочные данные, 25 °C ================= */
+var F=96485, RTF=0.02569;
+var SPEC={
+  Na:{z:1, u:5.19e-8, D:1.334e-9, lam:50.1, M:22.99, col:'#2f6fe4', r:.115, lab:'Na⁺', sign:'+', name:'натрий'},
+  Ca:{z:2, u:6.17e-8, D:0.792e-9, lam:59.5, M:40.08, col:'#0ea5b7', r:.118, lab:'Ca²⁺', sign:'2+', name:'кальций'},
+  Mg:{z:2, u:5.50e-8, D:0.706e-9, lam:53.0, M:24.31, col:'#7d8cff', r:.098, lab:'Mg²⁺', sign:'2+', name:'магний'},
+  Cl:{z:-1,u:7.91e-8, D:2.032e-9, lam:76.3, M:35.45, col:'#ee9a12', r:.165, lab:'Cl⁻', sign:'−', name:'хлорид'},
+  SO4:{z:-2,u:8.27e-8,D:1.065e-9, lam:80.0, M:96.06, col:'#e2553d', r:.19, lab:'SO₄²⁻', sign:'2−', name:'сульфат'},
+  H:{z:1, u:36.2e-8, D:9.31e-9, lam:349.8, M:1.008, col:'#ff4f7b', r:.06, lab:'H⁺', sign:'+', name:'ион водорода'},
+  OH:{z:-1,u:20.6e-8, D:5.27e-9, lam:198.6, M:17.01, col:'#3fc7f5', r:.075, lab:'OH⁻', sign:'−', name:'гидроксид'}
+};
+var KEYS=Object.keys(SPEC), SP=KEYS.map(function(k,i){SPEC[k].id=i;SPEC[k].key=k;return SPEC[k];});
+var H_ID=SPEC.H.id, OH_ID=SPEC.OH.id;
+var PRESETS={
+  soil:{c:{Na:30,Ca:10,Mg:6,Cl:30,SO4:16}},
+  brackish:{c:{Na:51.3,Cl:51.3}},
+  sea:{c:{Na:476,Mg:53,Ca:10,Cl:546,SO4:28}}
+};
+
+/* ================= Аппарат ================= */
+var G={Lp:.60, Hp:.20, d:5e-4, Rc:2.5e-4, Ra:3.0e-4, Vel:1.8, k0:2e-3, Dsalt:1.6e-9, dtn:.6};
+var AREA=G.Lp*G.Hp, VCH=AREA*G.d, NS=8, AS=AREA/NS, VSL=VCH/NS;
+var VIS={T:10.4, H:4.0, Z:6.4, tm:.12};
+var BOOST=6;
+var yLo=-VIS.H/2, yHi=VIS.H/2, zLo=-VIS.Z/2, zHi=VIS.Z/2;
+var small=Math.min(innerWidth,screen.width||innerWidth)<700;
+
+var st={N:3, preset:'soil', mode:'flow', on:true, paused:false, auto:true, V:2.5, flow:.02, P:.95, speed:1, labels:true, field:false, rotate:false};
+
+/* ================= Модель: слои, камеры, частицы ================= */
+var L, NC, NM, Didx, sizeK, nTarget, mp, feedC, feedTot, feedCum, feedN, feedGL, Rmem;
+var CAPT, base, cap, freeL, px, py, pz, psp, pch, pst, pph, ptt, ptm, pdir, pslab;
+var eqS, lamS, massS, cellCnt, cellStart, cellItems, cN, kap, split, jlim, js, Eb, jlimMinS, accT, sparkAcc, inAcc, prodAcc;
+var lamM, smInit=true, outM=[0,0], etaM=NaN, jOutE=0, jlOutE=0, rawC=new Float64Array(64), rawL=new Float64Array(64), rS=new Float64Array(64);
+var Itot=0, ratioMax=0, bd={el:0,mem:0,dil:0,conc:0,don:0}, bdOn=false;
+var simT=0, energyJ=0, numE=0, denE=0, dOutE=0, cOutE=0, stepCnt=0, stepCo=0, lastSample=-1;
+var series={t:[],d:[],c:[],j:[],jl:[]};
+
+function makeLayout(N){
+  var seq=['Ecat'], i;
+  for(i=0;i<N;i++){seq.push('CEM','D','AEM'); if(i<N-1)seq.push('C');}
+  seq.push('Ean');
+  var nc=2*N+1, wch=(VIS.T-2*N*VIS.tm)/nc, x=-VIS.T/2, chambers=[], membranes=[];
+  seq.forEach(function(t){
+    if(t==='CEM'||t==='AEM'){membranes.push({type:t,x:x+VIS.tm/2,left:chambers.length-1,right:chambers.length});x+=VIS.tm;}
+    else{chambers.push({type:t,x0:x,x1:x+wch,xc:x+wch/2,w:wch});x+=wch;}
+  });
+  var d=0,c=0;
+  chambers.forEach(function(ch,k){
+    if(ch.type==='D')ch.n=++d; if(ch.type==='C')ch.n=++c;
+    ch.xmin=ch.x0+(k===0?.27:.012); ch.xmax=ch.x1-(k===chambers.length-1?.27:.012);
+  });
+  return {chambers:chambers, membranes:membranes, wch:wch, xi:wch/G.d};
+}
+
+function buildModel(){
+  L=makeLayout(st.N); NC=L.chambers.length; NM=L.membranes.length;
+  Didx=[]; L.chambers.forEach(function(c,k){if(c.type==='D')Didx.push(k);});
+  sizeK=st.N===1?1.3:1.0;
+  nTarget=Math.round((st.N===1?190:115)*(small?.7:1));
+  Rmem=st.N*(G.Rc+G.Ra);
+  feedC=new Float64Array(SP.length); var pc=PRESETS[st.preset].c;
+  feedTot=0; feedN=0; feedGL=0;
+  SP.forEach(function(s,i){var c=pc[s.key]||0; feedC[i]=c; feedTot+=c; if(s.z>0)feedN+=c*s.z; feedGL+=c*s.M/1000;});
+  feedCum=[]; var acc=0; SP.forEach(function(s,i){acc+=feedC[i]/feedTot; feedCum.push(acc);});
+  mp=feedTot*VCH/nTarget;
+  // пулы
+  cap=[]; base=[]; CAPT=0;
+  SP.forEach(function(s,i){
+    var n=(i===H_ID||i===OH_ID)?320:Math.ceil(nTarget*NC*feedC[i]/feedTot*2.3)+30;
+    if(feedC[i]===0&&i!==H_ID&&i!==OH_ID)n=0;
+    base.push(CAPT); cap.push(n); CAPT+=n;
+  });
+  px=new Float32Array(CAPT);py=new Float32Array(CAPT);pz=new Float32Array(CAPT);
+  psp=new Uint8Array(CAPT);pch=new Int8Array(CAPT);pst=new Uint8Array(CAPT);pph=new Uint8Array(CAPT);
+  ptt=new Float32Array(CAPT);ptm=new Int8Array(CAPT);pdir=new Int8Array(CAPT);pslab=new Uint8Array(CAPT);
+  freeL=SP.map(function(s,i){var a=[];for(var j=base[i]+cap[i]-1;j>=base[i];j--){a.push(j);psp[j]=i;}return a;});
+  var nc=NC*NS;
+  eqS=new Float64Array(nc);lamS=new Float64Array(nc);massS=new Float64Array(nc);
+  cellCnt=new Int32Array(nc);cellStart=new Int32Array(nc+1);cellItems=new Int32Array(CAPT);
+  cN=new Float64Array(nc);lamM=new Float64Array(nc);kap=new Float64Array(nc);split=new Float64Array(nc);jlim=new Float64Array(nc);
+  js=new Float64Array(NS);Eb=new Float64Array(NS);jlimMinS=new Float64Array(NS);
+  accT=new Float64Array(NM*NS*2);sparkAcc=new Float64Array(NM*NS);inAcc=new Float64Array(NC);prodAcc=[0,0];
+  fillFeed();
+}
+function fillFeed(){
+  for(var i=0;i<CAPT;i++){if(pst[i]){pst[i]=0;freeL[psp[i]].push(i);}}
+  for(var k=0;k<NC;k++){
+    SP.forEach(function(s,si){
+      if(!feedC[si])return;
+      var e=nTarget*feedC[si]/feedTot, n=Math.floor(e)+(Math.random()<e%1?1:0);
+      for(var j=0;j<n;j++)spawnRandom(si,k,zLo,zHi);
+    });
+  }
+  accT.fill(0);sparkAcc.fill(0);inAcc.fill(0);prodAcc=[0,0];
+  simT=0;energyJ=0;numE=0;denE=0;lastSample=-1;smInit=true;etaM=NaN;jOutE=0;jlOutE=0;
+  dOutE=feedGL;cOutE=feedGL;
+  series={t:[],d:[],c:[],j:[],jl:[]};
+  if(window.__fxReset)window.__fxReset();
+}
+function spawn(si,k,x,y,z){
+  var f=freeL[si]; if(!f.length)return -1;
+  var i=f.pop(); pst[i]=1; pch[i]=k; px[i]=x; py[i]=y; pz[i]=z; pph[i]=0; return i;
+}
+function spawnRandom(si,k,z0,z1){
+  var c=L.chambers[k], r=SP[si].r*sizeK;
+  return spawn(si,k, c.xmin+r+Math.random()*Math.max(.01,c.xmax-c.xmin-2*r), yLo+r+Math.random()*(VIS.H-2*r), z0+r+Math.random()*(z1-z0-2*r));
+}
+function kill(i){pst[i]=0;freeL[psp[i]].push(i);}
+function slabOf(z){var s=Math.floor((z-zLo)/VIS.Z*NS);return s<0?0:s>=NS?NS-1:s;}
+
+/* ---------- подсчёт ---------- */
+function count(){
+  eqS.fill(0);lamS.fill(0);massS.fill(0);cellCnt.fill(0);
+  var i,c;
+  for(i=0;i<CAPT;i++){
+    if(!pst[i])continue;
+    var s=slabOf(pz[i]); pslab[i]=s; c=pch[i]*NS+s;
+    var sp=SP[psp[i]], e=Math.abs(sp.z)*mp;
+    eqS[c]+=e; lamS[c]+=sp.lam*e; massS[c]+=sp.M*mp; cellCnt[c]++;
+  }
+  cellStart[0]=0; for(c=0;c<NC*NS;c++)cellStart[c+1]=cellStart[c]+cellCnt[c];
+  cellCnt.fill(0);
+  for(i=0;i<CAPT;i++){if(!pst[i])continue;c=pch[i]*NS+pslab[i];cellItems[cellStart[c]+cellCnt[c]++]=i;}
+}
+
+/* ---------- электрическая часть ---------- */
+function electrical(h){
+  var c,s,k;
+  // концентрации по слоям сглажены (~0,4 с), чтобы шум отдельных шариков не дёргал ток
+  var aS=h?1-Math.exp(-h/.6):1; if(smInit){aS=1;smInit=false;}
+  var batch=st.mode!=='flow';
+  for(k=0;k<NC;k++){
+    var ae=0,al=0;
+    for(s=0;s<NS;s++){c=k*NS+s;rawC[s]=eqS[c]/VSL/2;rawL[s]=lamS[c]/VSL;ae+=rawC[s];al+=rawL[s];}
+    for(s=0;s<NS;s++){
+      var cn,ls;
+      if(batch){cn=ae/NS;ls=al/NS;} // без протока камера однородна вдоль длины
+      else{var s1=s>0?s-1:s, s2=s<NS-1?s+1:s; cn=.25*rawC[s1]+.5*rawC[s]+.25*rawC[s2]; ls=.25*rawL[s1]+.5*rawL[s]+.25*rawL[s2];}
+      c=k*NS+s; cN[c]+=aS*(cn-cN[c]); lamM[c]+=aS*(ls-lamM[c]);
+      kap[c]=1e-4*lamM[c]/(1+.7*Math.sqrt(cN[c]/1000))+G.k0;
+    }
+  }
+  var dbl=st.mode==='flow'?1e-4*Math.sqrt(.05/st.flow):3.5e-4;
+  var kL=G.Dsalt/dbl*F/G.dtn;
+  Itot=0;ratioMax=0;bd.el=bd.mem=bd.dil=bd.conc=bd.don=0;var nb=0,effN=0,effD=0;
+  for(s=0;s<NS;s++){
+    var rD=0,rC=0;
+    for(k=0;k<NC;k++){var rr=G.d/kap[k*NS+s]; if(L.chambers[k].type==='D')rD+=rr; else rC+=rr;}
+    var eb=0;
+    for(var m=0;m<NM;m++){
+      var mm=L.membranes[m], cem=mm.type==='CEM', kD=cem?mm.right:mm.left, kO=cem?mm.left:mm.right;
+      eb+=st.P*RTF*Math.log(Math.max(cN[kO*NS+s],.05)/Math.max(cN[kD*NS+s],.05));
+    }
+    Eb[s]=eb;
+    var r=rD+rC+Rmem, drive=st.on?st.V-G.Vel-eb:0, j=drive>0?drive/r:0;
+    rS[s]=r;
+    js[s]=j; Itot+=j*AS;
+    var jlMin=1e9, spSum=0;
+    for(var q=0;q<Didx.length;q++){
+      k=Didx[q]; c=k*NS+s; var jl=kL*cN[c]; jlim[c]=jl; split[c]=j>jl?1-jl/Math.max(j,1e-9):0; if(jl<jlMin)jlMin=jl; spSum+=split[c];
+    }
+    // выход по току: доля тока на перенос соли за вычетом утечки «чужих» ионов и расщепления воды
+    var tcn=(1+st.P)/2; effN+=j*(tcn*(1-spSum/Didx.length)-(1-tcn)); effD+=j;
+    jlimMinS[s]=jlMin;
+    var ratio=j/Math.max(jlMin,1e-6); if(ratio>ratioMax)ratioMax=ratio;
+    if(j>0){bd.el+=G.Vel;bd.mem+=j*Rmem;bd.dil+=j*rD;bd.conc+=j*rC;bd.don+=eb;nb++;}
+  }
+  bdOn=nb>0; if(nb){for(var key in bd)bd[key]/=nb;}
+  var eNow=effD>0?effN/effD:NaN;
+  etaM=isFinite(eNow)?(isFinite(etaM)?etaM+aS*(eNow-etaM):eNow):NaN;
+}
+
+/* ---------- перенос через мембраны ---------- */
+function pick(k,s,sign,xm){
+  var best=-1,bdist=1e9;
+  for(var t=0;t<3;t++){
+    var ss=t===0?s:(t===1?s-1:s+1); if(ss<0||ss>=NS)continue;
+    var c=k*NS+ss;
+    for(var a=cellStart[c];a<cellStart[c+1];a++){
+      var i=cellItems[a]; if(pst[i]!==1||pch[i]!==k)continue;
+      if((SP[psp[i]].z>0?1:-1)!==sign)continue;
+      var dd=Math.abs(px[i]-xm); if(dd<bdist){bdist=dd;best=i;}
+    }
+    if(best>=0)return best;
+  }
+  return best;
+}
+function quota(a,kFrom,kTo,s,sign,mi,m,kind){
+  for(var g=0;g<4&&a>0;g++){
+    var i=pick(kFrom,s,sign,m.x); if(i<0)return Math.min(a,mp*.5);
+    var e=Math.abs(SP[psp[i]].z)*mp; if(a<e)return a;
+    a-=e; pst[i]=2; pph[i]=0; ptt[i]=0; ptm[i]=mi; pch[i]=kTo; pdir[i]=kTo>kFrom?1:-1;
+    if(kind===0)stepCnt+=e; else stepCo+=e;
+  }
+  return a;
+}
+function transfers(h){
+  var tc=(1+st.P)/2;
+  for(var mi=0;mi<NM;mi++){
+    var m=L.membranes[mi], cem=m.type==='CEM', kD=cem?m.right:m.left, kO=cem?m.left:m.right, sg=cem?1:-1;
+    for(var s=0;s<NS;s++){
+      var j=js[s]; if(j<=0)continue;
+      var q=j*AS/F*h, spl=split[kD*NS+s], ia=(mi*NS+s)*2;
+      accT[ia]=quota(accT[ia]+q*tc*(1-spl),kD,kO,s,sg,mi,m,0);
+      accT[ia+1]=quota(accT[ia+1]+q*(1-tc),kO,kD,s,-sg,mi,m,1);
+      if(spl>.02){
+        var sa=mi*NS+s; sparkAcc[sa]+=spl*q/mp*5;
+        while(sparkAcc[sa]>=1){sparkAcc[sa]-=1; if(window.__spark)window.__spark(m,cem?1:-1,s);}
+      }
+    }
+  }
+}
+
+/* ---------- движение ионов ---------- */
+function transitStep(i,h,r){
+  var m=L.membranes[ptm[i]], dir=pdir[i];
+  var xa=m.x-dir*(VIS.tm/2+r+.01), xb=m.x+dir*(VIS.tm/2+r+.025);
+  if(pph[i]===0){
+    var dx=xa-px[i], stp=2.6*h;
+    if(Math.abs(dx)<=stp){px[i]=xa;pph[i]=1;ptt[i]=0;} else px[i]+=dx>0?stp:-stp;
+    py[i]+=gauss()*.008;
+  }else{
+    ptt[i]+=h; var f=Math.min(1,ptt[i]/.55);
+    px[i]=xa+(xb-xa)*f; py[i]+=Math.sin(ptt[i]*38)*.006;
+    if(f>=1)pst[i]=1;
+  }
+  if(st.mode==='flow'){pz[i]+=st.flow*VIS.Z/G.Lp*h; if(pz[i]>zHi-r)pz[i]=zHi-r;}
+  if(py[i]<yLo+r)py[i]=yLo+r; if(py[i]>yHi-r)py[i]=yHi-r;
+}
+function move(h){
+  var flowOn=st.mode==='flow', vz=flowOn?st.flow*VIS.Z/G.Lp:0, xi=L.xi, on=st.on;
+  for(var i=0;i<CAPT;i++){
+    var s0=pst[i]; if(!s0)continue;
+    var sp=SP[psp[i]], r=sp.r*sizeK;
+    if(s0===2){transitStep(i,h,r);continue;}
+    var k=pch[i], c=L.chambers[k], s=pslab[i], vx=0;
+    if(on){var E=js[s]/kap[k*NS+s]; vx=-(sp.z>0?1:-1)*sp.u*E*xi*BOOST; vx=clamp(vx,-3,3);}
+    var sx=Math.min(.12,Math.sqrt(2*sp.D*xi*xi*BOOST*h)), syz=Math.sqrt(.2*Math.sqrt(sp.D/1.334e-9)*h);
+    var x=px[i]+vx*h+gauss()*sx, y=py[i]+gauss()*syz, z=pz[i]+gauss()*syz*(flowOn?.3:1)+vz*h;
+    var a=c.xmin+r, b=c.xmax-r;
+    if(x<a)x=a+(a-x)*.5; if(x>b)x=b-(x-b)*.5; x=clamp(x,a,b);
+    var ya=yLo+r, yb=yHi-r; if(y<ya)y=2*ya-y; if(y>yb)y=2*yb-y; y=clamp(y,ya,yb);
+    var za=zLo+r, zb=zHi-r;
+    if(flowOn){ if(z>zb){outM[c.type==='D'?0:1]+=sp.M*mp;kill(i);continue;} if(z<za)z=za; }
+    else { if(z<za)z=2*za-z; if(z>zb)z=2*zb-z; z=clamp(z,za,zb); }
+    px[i]=x;py[i]=y;pz[i]=z;
+  }
+}
+function sampleFeed(){var u=Math.random();for(var i=0;i<feedCum.length;i++)if(u<=feedCum[i]&&feedC[i]>0)return i;return SPEC.Na.id;}
+function inflow(h){
+  var rate=nTarget*st.flow/G.Lp;
+  for(var k=0;k<NC;k++){
+    inAcc[k]+=rate*h;
+    while(inAcc[k]>=1){inAcc[k]-=1;spawnRandom(sampleFeed(),k,zLo,zLo+.4);}
+  }
+}
+function electrodes(h){
+  if(Itot<=0)return;
+  var n=Itot/F/mp*h; prodAcc[0]+=n; prodAcc[1]+=n;
+  var c0=L.chambers[0], c1=L.chambers[NC-1];
+  while(prodAcc[0]>=1){prodAcc[0]-=1; var r=SPEC.OH.r*sizeK; spawn(OH_ID,0,c0.xmin+r+Math.random()*.25,yLo+r+Math.random()*(VIS.H-2*r),zLo+r+Math.random()*(VIS.Z-2*r));}
+  while(prodAcc[1]>=1){prodAcc[1]-=1; var r2=SPEC.H.r*sizeK; spawn(H_ID,NC-1,c1.xmax-r2-Math.random()*.25,yLo+r2+Math.random()*(VIS.H-2*r2),zLo+r2+Math.random()*(VIS.Z-2*r2));}
+}
+
+/* ---------- показатели ---------- */
+function chamberGL(k,s0,s1){var m=0;for(var s=s0;s<=s1;s++)m+=massS[k*NS+s];return m/(VSL*(s1-s0+1))/1000;}
+function stats(h){
+  var a=1-Math.exp(-h/2.5);
+  numE+=a*((stepCnt-stepCo)/h-numE);
+  denE+=a*(2*st.N*Itot/F-denE);
+  var flow=st.mode==='flow', d=0,c=0,nc=NC-Didx.length,k;
+  if(flow){
+    // солёность на выходе — по потоку ионов, покидающих камеры
+    var q1=st.flow*G.Hp*G.d;
+    d=outM[0]/h/(Didx.length*q1)/1000; c=outM[1]/h/(nc*q1)/1000;
+  }else{
+    for(k=0;k<NC;k++){var g=chamberGL(k,0,NS-1); if(L.chambers[k].type==='D')d+=g; else c+=g;}
+    d/=Didx.length; c/=nc;
+  }
+  var a2=1-Math.exp(-h/(flow?8:.8));
+  dOutE+=a2*(d-dOutE); cOutE+=a2*(c-cOutE);
+  if(!flow&&st.on)energyJ+=st.V*Itot*h;
+  var a3=1-Math.exp(-h/1.2); jOutE+=a3*(js[NS-1]-jOutE); jlOutE+=a3*(jlimMinS[NS-1]-jlOutE);
+  if(simT-lastSample>=.25||lastSample<0){
+    lastSample=simT;
+    series.t.push(simT);series.d.push(dOutE);series.c.push(cOutE);series.j.push(jOutE);series.jl.push(jlOutE);
+    if(series.t.length>480){for(var key in series)series[key].shift();}
+  }
+}
+function physics(h){
+  count(); electrical(h); regulate(h); stepCnt=0; stepCo=0; outM[0]=outM[1]=0;
+  if(st.on)transfers(h);
+  move(h);
+  if(st.mode==='flow')inflow(h);
+  if(st.on)electrodes(h);
+  simT+=h; stats(h);
+}
+function readout(){
+  var flow=st.mode==='flow';
+  var rem=clamp(1-dOutE/feedGL,0,1);
+  var Q=st.N*st.flow*G.Hp*G.d;
+  var E=flow?(st.on?st.V*Itot/Q/3.6e6:0):energyJ/(st.N*VCH)/3.6e6;
+  return {rem:rem, dOut:dOutE, cOut:cOutE, I:Itot, j:Itot/AREA, eta:clamp(etaM,0,1), E:E, P:st.V*Itot, ratio:ratioMax};
+}
+function autoTarget(){
+  // напряжение, при котором самый «трудный» участок камеры Д работает на 75 % от предельного тока
+  var best=1e9;
+  for(var s=0;s<NS;s++){var v=G.Vel+Eb[s]+.75*jlimMinS[s]*rS[s]; if(v<best)best=v;}
+  return clamp(best,G.Vel+.05,vMax());
+}
+function regulate(h){
+  if(!st.auto||!st.on)return;
+  var t=autoTarget(); st.V+=clamp(t-st.V,-.8*h,.8*h);
+}
+function vMax(){return Math.round((G.Vel+1.6*st.N+.6)*10)/10;}
+
+/* ================= 3D-сцена ================= */
+var stage=$('stage');
+var renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});}
+catch(e){$('fallback').hidden=false;$('chip').textContent='3D не загрузилась';return;}
+THREE.ColorManagement.legacyMode=false;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,small?1.5:2));
+stage.insertBefore(renderer.domElement,stage.firstChild);
+var labelR=new THREE.CSS2DRenderer(); labelR.domElement.className='labels';
+stage.insertBefore(labelR.domElement,renderer.domElement.nextSibling);
+var scene=new THREE.Scene();
+var pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),.04).texture;
+var camera=new THREE.PerspectiveCamera(36,1,.1,200);
+camera.position.set(7.7,5.6,12.2);
+var controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=.08; controls.target.set(0,.4,0);
+controls.minDistance=3; controls.maxDistance=48; controls.maxPolarAngle=Math.PI*.92; controls.autoRotateSpeed=.5;
+scene.add(new THREE.HemisphereLight(0xffffff,0x3a4a55,.55));
+var dl=new THREE.DirectionalLight(0xffffff,1.0); dl.position.set(6,11,9); scene.add(dl);
+var dl2=new THREE.DirectionalLight(0xa9cfff,.35); dl2.position.set(-8,4,-7); scene.add(dl2);
+var mq=matchMedia('(prefers-color-scheme: dark)');
+function isDark(){var t=document.documentElement.getAttribute('data-theme');return t?t==='dark':mq.matches;}
+var V3=THREE.Vector3;
+
+function canvasTex(w,h,draw,srgb){
+  var c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  var t=new THREE.CanvasTexture(c); if(srgb!==false)t.encoding=THREE.sRGBEncoding; t.anisotropy=4; return t;
+}
+function ionTexture(sp){
+  return canvasTex(256,128,function(g,w,h){
+    g.fillStyle=sp.col;g.fillRect(0,0,w,h);
+    g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';
+    g.font='700 '+(sp.sign.length>1?44:62)+'px Arial, sans-serif';
+    [w*.25,w*.75].forEach(function(x){g.fillText(sp.sign,x,h*.54);});
+  });
+}
+function memTexture(sign){
+  var t=canvasTex(256,256,function(g,w,h){
+    g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(0,0,0,.09)';g.lineWidth=2;
+    for(var i=0;i<8;i++){g.beginPath();var y0=i*32+12;for(var x=0;x<=w;x+=8)g.lineTo(x,y0+Math.sin(x/w*Math.PI*4+i*1.7)*7);g.stroke();}
+    g.fillStyle='rgba(0,0,0,.5)';g.font='700 30px Arial';g.textAlign='center';g.textBaseline='middle';
+    for(var r=0;r<4;r++)for(var c=0;c<4;c++){var x2=c*64+32+(r%2)*32, y2=r*64+32; g.fillText(sign,x2%w,y2); if(x2>=w-16)g.fillText(sign,x2-w,y2);}
+  });
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+var glowTex=canvasTex(64,64,function(g,w,h){var gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+var shadowTex=canvasTex(256,256,function(g,w,h){var gr=g.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.6,'rgba(0,0,0,.18)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+var meshAlpha=canvasTex(128,128,function(g,w,h){g.fillStyle='#000';g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=11;g.beginPath();g.moveTo(0,h/2);g.lineTo(w/2,0);g.lineTo(w,h/2);g.lineTo(w/2,h);g.closePath();g.stroke();},false);
+meshAlpha.wrapS=meshAlpha.wrapT=THREE.RepeatWrapping;
+
+var MAT={
+  cem:new THREE.MeshPhysicalMaterial({color:0x2fa36b,transparent:true,opacity:.6,roughness:.45,clearcoat:.4,side:THREE.DoubleSide,depthWrite:false,map:memTexture('−'),emissive:0x2fa36b,emissiveIntensity:0}),
+  aem:new THREE.MeshPhysicalMaterial({color:0x8e5bd6,transparent:true,opacity:.6,roughness:.45,clearcoat:.4,side:THREE.DoubleSide,depthWrite:false,map:memTexture('+'),emissive:0x8e5bd6,emissiveIntensity:0}),
+  frameC:new THREE.MeshStandardMaterial({color:0x1f7a50,roughness:.6}),
+  frameA:new THREE.MeshStandardMaterial({color:0x6a3fae,roughness:.6}),
+  plate:new THREE.MeshStandardMaterial({color:0x2c3742,roughness:.55,metalness:.1}),
+  steel:new THREE.MeshStandardMaterial({color:0xb7c1ca,roughness:.28,metalness:.95}),
+  cath:new THREE.MeshStandardMaterial({color:0xa9b4be,roughness:.3,metalness:.92,emissive:0xa9b4be,emissiveIntensity:0}),
+  anode:new THREE.MeshStandardMaterial({color:0x8a7d6a,roughness:.35,metalness:.85,alphaMap:meshAlpha,alphaTest:.5,side:THREE.DoubleSide,emissive:0x8a7d6a,emissiveIntensity:0}),
+  anodeFrame:new THREE.MeshStandardMaterial({color:0x7a6f60,roughness:.35,metalness:.85}),
+  pipeIn:new THREE.MeshStandardMaterial({color:0x8fa3ad,roughness:.35,metalness:.2,transparent:true,opacity:1}),
+  pipeD:new THREE.MeshStandardMaterial({color:0x4f86e8,roughness:.35,metalness:.2,transparent:true,opacity:1}),
+  pipeC:new THREE.MeshStandardMaterial({color:0xe39a2a,roughness:.35,metalness:.2,transparent:true,opacity:1}),
+  psu:new THREE.MeshStandardMaterial({color:0x27313b,roughness:.45,metalness:.25,emissive:0x3ab3c0,emissiveIntensity:0}),
+  red:new THREE.MeshStandardMaterial({color:0xd8392f,roughness:.4}),
+  black:new THREE.MeshStandardMaterial({color:0x2a2f35,roughness:.4}),
+  wireR:new THREE.MeshStandardMaterial({color:0xd8392f,roughness:.5}),
+  wireB:new THREE.MeshStandardMaterial({color:0x3a414a,roughness:.5}),
+  knob:new THREE.MeshStandardMaterial({color:0x9aa5ae,roughness:.3,metalness:.8})
+};
+var stackG=new THREE.Group(); scene.add(stackG);
+var ionG=new THREE.Group(); scene.add(ionG);
+var fxG=new THREE.Group(); scene.add(fxG);
+var waterM=[], pickables=[], chamberLbl=[], pipeMats=[], fieldMesh=null, psuScreen=null, psuCanvas=null, wires=[], elecPos={};
+var shadow=new THREE.Mesh(new THREE.PlaneGeometry(22,15),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,opacity:.8}));
+shadow.rotation.x=-Math.PI/2; shadow.position.y=-VIS.H/2-.62; scene.add(shadow);
+
+function box(w,h,d,mat,x,y,z,parent){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);(parent||stackG).add(m);return m;}
+function cyl(r,len,mat,axis,x,y,z,seg,parent){
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg||16),mat);
+  if(axis==='x')m.rotation.z=Math.PI/2; if(axis==='z')m.rotation.x=Math.PI/2;
+  m.position.set(x,y,z);(parent||stackG).add(m);return m;
+}
+function label(html,cls,x,y,z,parent){
+  var d=document.createElement('div');d.className='lbl '+(cls||'');d.innerHTML=html;
+  var o=new THREE.CSS2DObject(d);o.position.set(x,y,z);(parent||stackG).add(o);return d;
+}
+function disposeGroup(g){
+  g.traverse(function(o){if(o.geometry)o.geometry.dispose(); if(o.isCSS2DObject&&o.element.parentNode)o.element.parentNode.removeChild(o.element);});
+  while(g.children.length)g.remove(g.children[0]);
+}
+
+function buildStack(){
+  disposeGroup(stackG); waterM=[]; pickables=[]; chamberLbl=[]; wires=[];
+  stage.classList.toggle('three',st.N>1);
+  var T=VIS.T, H=VIS.H, Z=VIS.Z, tm=VIS.tm, x0=-T/2, x1=T/2;
+  // торцевые плиты и стяжки
+  var pw=.36;
+  [x0-.06-pw/2, x1+.06+pw/2].forEach(function(x){box(pw,H+1.0,Z+1.0,MAT.plate,x,0,0);});
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(q){
+    var y=q[0]*(H/2+.32), z=q[1]*(Z/2+.32);
+    cyl(.07,T+1.5,MAT.steel,'x',0,y,z,12);
+    [x0-.06-pw-.07, x1+.06+pw+.07].forEach(function(x){cyl(.15,.14,MAT.steel,'x',x,y,z,6);});
+  });
+  // ножки
+  [x0-.24,x1+.24].forEach(function(x){box(.5,.18,Z+1.3,MAT.plate,x,-H/2-.59,0);});
+  // мембраны с рамками-прокладками
+  L.membranes.forEach(function(m,mi){
+    var cem=m.type==='CEM';
+    var mesh=box(tm,H,Z,cem?MAT.cem:MAT.aem,m.x,0,0);
+    mesh.material.map.repeat.set(Z/1.1,H/1.1);
+    mesh.renderOrder=2; mesh.userData={kind:'mem',mi:mi}; pickables.push(mesh);
+    var fm=cem?MAT.frameC:MAT.frameA, fw=.24;
+    box(tm+.04,fw,Z+2*fw,fm,m.x,H/2+fw/2,0); box(tm+.04,fw,Z+2*fw,fm,m.x,-H/2-fw/2,0);
+    box(tm+.04,H,fw,fm,m.x,0,Z/2+fw/2); box(tm+.04,H,fw,fm,m.x,0,-Z/2-fw/2);
+    label(cem?'КОМ':'АОМ','mem '+(cem?'cem':'aem'),m.x,-H/2-.55,Z/2+.1);
+  });
+  // рамки торцевых камер
+  [[x0+.03],[x1-.03]].forEach(function(a){var fm=MAT.plate,fw=.24;
+    box(.06,fw,Z+2*fw,fm,a[0],H/2+fw/2,0);box(.06,fw,Z+2*fw,fm,a[0],-H/2-fw/2,0);box(.06,H,fw,fm,a[0],0,Z/2+fw/2);box(.06,H,fw,fm,a[0],0,-Z/2-fw/2);});
+  // вода по слоям (цвет = солёность)
+  L.chambers.forEach(function(c,k){
+    var row=[];
+    for(var s=0;s<NS;s++){
+      var mat=new THREE.MeshBasicMaterial({color:0x5fb7d4,transparent:true,opacity:.12,depthWrite:false});
+      var m=box(c.w-.01,H-.01,Z/NS-.004,mat,c.xc,0,zLo+(s+.5)*Z/NS);
+      m.renderOrder=1; m.userData={kind:'ch',k:k}; pickables.push(m); row.push(m);
+    }
+    waterM.push(row);
+    var name, cls='';
+    if(c.type==='Ecat'){name=st.N===1?'Катодная камера':'Катодная';cls='ech';}
+    else if(c.type==='Ean'){name=st.N===1?'Анодная камера':'Анодная';cls='ech';}
+    else if(c.type==='D'){name=st.N===1?'Обессоливание (Д)':'Д'+c.n;cls='dil';}
+    else {name='К'+c.n;cls='conc';}
+    chamberLbl.push(label('<b>'+name+'</b><small>—</small>',cls,c.xc,H/2+.3,Z/2+.2));
+  });
+  // электроды
+  var cx=x0+.15, ax=x1-.15;
+  var cat=box(.08,H+.16,Z-.1,MAT.cath,cx,0,0); cat.userData={kind:'el',which:'cat'}; pickables.push(cat);
+  var an=box(.06,H+.16,Z-.1,MAT.anode,ax,0,0); an.userData={kind:'el',which:'an'}; pickables.push(an);
+  an.material.alphaMap.repeat.set(Z/.45,H/.45);
+  box(.08,.12,Z-.1,MAT.anodeFrame,ax,H/2+.08,0); box(.08,.12,Z-.1,MAT.anodeFrame,ax,-H/2-.08,0);
+  var tabH=1.0;
+  box(.08,tabH,.5,MAT.cath,cx,H/2+.08+tabH/2,0); box(.08,tabH,.5,MAT.anodeFrame,ax,H/2+.08+tabH/2,0);
+  elecPos.cat=new V3(cx,H/2+.08+tabH,0); elecPos.an=new V3(ax,H/2+.08+tabH,0);
+  label('<b>Катод (−)</b><small>H₂↑ и OH⁻</small>','el',cx-.35,H/2+1.4,0);
+  label('<b>Анод (+)</b><small>O₂↑ и H⁺</small>','el',ax+.35,H/2+1.4,0);
+  // трубы: вход снизу у задней стенки, выходы сверху у передней
+  pipeMats=[MAT.pipeIn,MAT.pipeD,MAT.pipeC];
+  var zi=-Z/2+.5, yi=-H/2-.44, zd=Z/2-.42, zc=Z/2-1.02, yo=H/2+.46, pr=.15;
+  var lenP=T+1.6, cxp=.6, xe=cxp+lenP/2;
+  var pin=cyl(pr,lenP,MAT.pipeIn,'x',cxp,yi,zi,20); pin.userData={kind:'pipe',which:'in'};
+  var pd=cyl(pr,lenP,MAT.pipeD,'x',cxp,yo,zd,20); pd.userData={kind:'pipe',which:'d'};
+  var pc=cyl(pr,lenP,MAT.pipeC,'x',cxp,yo,zc,20); pc.userData={kind:'pipe',which:'c'};
+  pickables.push(pin,pd,pc);
+  L.chambers.forEach(function(c){
+    cyl(.065,.46,MAT.pipeIn,'y',c.xc,-H/2-.2,zi,12);
+    var isD=c.type==='D';
+    cyl(.065,.46,isD?MAT.pipeD:MAT.pipeC,'y',c.xc,H/2+.2,isD?zd:zc,12);
+  });
+  [[yi,zi,MAT.pipeIn],[yo,zd,MAT.pipeD],[yo,zc,MAT.pipeC]].forEach(function(a){cyl(pr*1.4,.1,a[2],'x',xe,a[0],a[1],20);});
+  label('← Исходный раствор','pipe',xe+1.15,yi,zi);
+  label('Обессоленная вода →','pipe',xe+1.2,yo,zd+.15);
+  label('Рассол →','pipe',xe+.75,yo+.05,zc-.3);
+  // источник тока
+  var psuY=H/2+2.35, pg=new THREE.Group(); pg.position.set(0,psuY,0); stackG.add(pg);
+  var body=new THREE.Mesh(new THREE.RoundedBoxGeometry(3.3,1.25,1.3,4,.12),MAT.psu); pg.add(body); body.userData={kind:'psu'}; pickables.push(body);
+  psuCanvas=document.createElement('canvas'); psuCanvas.width=512; psuCanvas.height=176;
+  var stex=new THREE.CanvasTexture(psuCanvas); stex.encoding=THREE.sRGBEncoding;
+  psuScreen=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.76),new THREE.MeshBasicMaterial({map:stex,toneMapped:false}));
+  psuScreen.position.set(-.25,.12,.655); pg.add(psuScreen);
+  var tr=cyl(.11,.2,MAT.red,'z',1.25,-.3,.7,16,pg), tb=cyl(.11,.2,MAT.black,'z',1.25,.12,.7,16,pg);
+  cyl(.13,.16,MAT.knob,'z',1.25,.42,.68,20,pg);
+  // провода и электроны
+  var tPlus=new V3(1.25,psuY-.3,.82), tMinus=new V3(1.25,psuY+.12,.82);
+  var curM=new THREE.CatmullRomCurve3([tMinus.clone(),new V3(1.9,psuY+.3,1.4),new V3(-1.5,psuY+.9,1.2),new V3(cx,psuY+.6,.4),new V3(cx,elecPos.cat.y+.5,0),elecPos.cat.clone()]);
+  var curP=new THREE.CatmullRomCurve3([tPlus.clone(),new V3(2.2,psuY-.5,1.3),new V3(ax-.6,psuY-.2,.9),new V3(ax,elecPos.an.y+.6,.2),elecPos.an.clone()]);
+  stackG.add(new THREE.Mesh(new THREE.TubeGeometry(curM,90,.04,8,false),MAT.wireB));
+  stackG.add(new THREE.Mesh(new THREE.TubeGeometry(curP,90,.04,8,false),MAT.wireR));
+  wires=[{curve:curM,dir:1},{curve:curP,dir:-1}];
+  label('<b>Источник постоянного тока</b>','psu',0,psuY+.95,0);
+  // стрелки поля
+  var cone=new THREE.ConeGeometry(.1,.42,12); cone.rotateZ(Math.PI/2);
+  fieldMesh=new THREE.InstancedMesh(cone,new THREE.MeshBasicMaterial({color:0xffc94a,transparent:true,opacity:.85,depthWrite:false,toneMapped:false}),NC*NS);
+  fieldMesh.frustumCulled=false; fieldMesh.visible=st.field; fieldMesh.renderOrder=3; stackG.add(fieldMesh);
+  labelsVisible();
+}
+
+/* ---------- ионы (инстансы) ---------- */
+var ionMeshes=[], ionGeo=new THREE.SphereGeometry(1,22,16);
+var M4=new THREE.Matrix4();
+function buildIons(){
+  ionMeshes.forEach(function(m){if(!m)return;ionG.remove(m);m.material.map.dispose();m.material.dispose();if(m.dispose)m.dispose();});
+  ionMeshes=SP.map(function(sp,i){
+    if(!cap[i])return null;
+    var tiny=i===H_ID||i===OH_ID;
+    var mat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:ionTexture(sp),roughness:.3,clearcoat:tiny?0:.7,clearcoatRoughness:.25,emissive:new THREE.Color(sp.col),emissiveIntensity:tiny?.6:.08});
+    var m=new THREE.InstancedMesh(ionGeo,mat,cap[i]); m.frustumCulled=false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    ionG.add(m); return m;
+  });
+}
+function syncIons(){
+  for(var si=0;si<SP.length;si++){
+    var mesh=ionMeshes[si]; if(!mesh)continue;
+    var r0=SP[si].r*sizeK, b=base[si];
+    for(var j=0;j<cap[si];j++){
+      var i=b+j;
+      if(pst[i]){M4.makeScale(r0,r0,r0);M4.setPosition(px[i],py[i],pz[i]);}
+      else M4.makeScale(0,0,0);
+      mesh.setMatrixAt(j,M4);
+    }
+    mesh.instanceMatrix.needsUpdate=true;
+  }
+}
+
+/* ---------- пузырьки, вспышки, электроны ---------- */
+var BUB=300, bubM=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,10),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.5,roughness:.05,clearcoat:1,depthWrite:false}),BUB);
+bubM.frustumCulled=false; bubM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); fxG.add(bubM);
+var bub=[]; for(var bi=0;bi<BUB;bi++)bub.push({a:false,x:0,y:0,z:0,r:0,v:0,ph:0});
+var bubAcc=[0,0];
+function pointsLayer(n,size){
+  var g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  var p=new THREE.Points(g,new THREE.PointsMaterial({size:size,map:glowTex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+  p.frustumCulled=false; fxG.add(p); return p;
+}
+var SPK=260, spkP=pointsLayer(SPK,.3), spk=[]; for(var si2=0;si2<SPK;si2++)spk.push({a:false});
+var ELN=56, elP=pointsLayer(ELN,.26);
+var cH=new THREE.Color(SPEC.H.col), cOH=new THREE.Color(SPEC.OH.col), cE=new THREE.Color(0xffd84a);
+window.__fxReset=function(){bub.forEach(function(b){b.a=false;});spk.forEach(function(p){p.a=false;});};
+window.__spark=function(m,side,s){
+  for(var t=0;t<2;t++){
+    var p=null; for(var q=0;q<SPK;q++){if(!spk[q].a){p=spk[q];break;}} if(!p)return;
+    p.a=true; p.t=0; p.life=.9+Math.random()*.4; p.h=t===0;
+    p.x=m.x+side*(VIS.tm/2+.03); p.y=yLo+.2+Math.random()*(VIS.H-.4); p.z=zLo+(s+Math.random())*VIS.Z/NS;
+    p.vx=(p.h?-1:1)*(.5+Math.random()*.5); p.vy=(Math.random()-.5)*.3;
+  }
+};
+function fxStep(dt){
+  // пузырьки: H₂ на катоде вдвое больше, чем O₂ на аноде
+  var rate=Math.min(Itot*3.2,70);
+  if(st.on&&dt>0){
+    bubAcc[0]+=rate*dt; bubAcc[1]+=rate*.5*dt;
+    for(var e=0;e<2;e++){
+      var lim=8;
+      while(bubAcc[e]>=1&&lim-->0){bubAcc[e]-=1;
+        var b=null; for(var q=0;q<BUB;q++){if(!bub[q].a){b=bub[q];break;}} if(!b)break;
+        var c=L.chambers[e===0?0:NC-1];
+        b.a=true; b.x=e===0?c.x0+.24+Math.random()*.3:c.x1-.24-Math.random()*.3; b.y=yLo+.15+Math.random()*VIS.H*.7; b.z=zLo+.2+Math.random()*(VIS.Z-.4);
+        b.r=(e===0?.03:.045)+Math.random()*.035; b.v=.7+Math.random()*.6; b.ph=Math.random()*6;
+      }
+      if(bubAcc[e]>3)bubAcc[e]=3;
+    }
+  }
+  var vz=st.mode==='flow'?st.flow*VIS.Z/G.Lp:0;
+  for(var i=0;i<BUB;i++){
+    var bb=bub[i];
+    if(bb.a){bb.y+=bb.v*dt; bb.ph+=dt*6; bb.x+=Math.sin(bb.ph)*.004; bb.z+=vz*dt*.5; bb.r*=1+dt*.12;
+      if(bb.y>yHi-bb.r||bb.z>zHi)bb.a=false;}
+    if(bb.a){M4.makeScale(bb.r,bb.r,bb.r);M4.setPosition(bb.x,bb.y,bb.z);} else M4.makeScale(0,0,0);
+    bubM.setMatrixAt(i,M4);
+  }
+  bubM.instanceMatrix.needsUpdate=true;
+  // вспышки расщепления воды
+  var pa=spkP.geometry.attributes.position.array, ca=spkP.geometry.attributes.color.array;
+  for(var k=0;k<SPK;k++){
+    var p=spk[k];
+    if(p.a){p.t+=dt; if(p.t>p.life)p.a=false; else{p.x+=p.vx*dt*.6;p.y+=p.vy*dt;}}
+    if(p.a){var f=1-p.t/p.life, col=p.h?cH:cOH; pa[k*3]=p.x;pa[k*3+1]=p.y;pa[k*3+2]=p.z; ca[k*3]=col.r*f*1.4;ca[k*3+1]=col.g*f*1.4;ca[k*3+2]=col.b*f*1.4;}
+    else{pa[k*3+1]=-999;ca[k*3]=ca[k*3+1]=ca[k*3+2]=0;}
+  }
+  spkP.geometry.attributes.position.needsUpdate=true; spkP.geometry.attributes.color.needsUpdate=true;
+}
+var elPhase=0;
+function electronsStep(dt){
+  var pa=elP.geometry.attributes.position.array, ca=elP.geometry.attributes.color.array, per=ELN/2;
+  var on=st.on&&Itot>0.001;
+  elPhase+=dt*clamp(.04+Itot*.025,.04,.5);
+  var v=new V3();
+  for(var w=0;w<2;w++){
+    var wr=wires[w];
+    for(var q=0;q<per;q++){
+      var idx=w*per+q, t=((q/per)+elPhase)%1; if(wr&&wr.dir<0)t=1-t;
+      if(on&&wr){wr.curve.getPointAt(t,v);pa[idx*3]=v.x;pa[idx*3+1]=v.y;pa[idx*3+2]=v.z;ca[idx*3]=cE.r;ca[idx*3+1]=cE.g;ca[idx*3+2]=cE.b;}
+      else{pa[idx*3+1]=-999;ca[idx*3]=ca[idx*3+1]=ca[idx*3+2]=0;}
+    }
+  }
+  elP.geometry.attributes.position.needsUpdate=true; elP.geometry.attributes.color.needsUpdate=true;
+}
+
+/* ---------- обновление вида ---------- */
+var colClear=new THREE.Color(0xcdeef7), colSalt=new THREE.Color(0x1f8fb3), colBrine=new THREE.Color(0x0f6f8a), tmpC=new THREE.Color();
+function syncWater(){
+  for(var k=0;k<NC;k++)for(var s=0;s<NS;s++){
+    var m=waterM[k][s].material, r=cN[k*NS+s]/feedN;
+    var rr=Math.min(r,3);
+    m.opacity=.03+.13*Math.pow(rr,.8);
+    if(rr<1)tmpC.copy(colClear).lerp(colSalt,rr); else tmpC.copy(colSalt).lerp(colBrine,(rr-1)/2);
+    m.color.copy(tmpC);
+  }
+}
+function syncField(){
+  if(!fieldMesh||!fieldMesh.visible)return;
+  var n=0;
+  for(var k=0;k<NC;k++)for(var s=0;s<NS;s++){
+    var c=L.chambers[k], E=st.on?js[s]/kap[k*NS+s]:0;
+    var len=E>1?clamp(.35+.45*Math.log10(E/10),.15,2.2):0;
+    var sx=Math.min(len,(c.w-.2)/.42);
+    M4.makeScale(sx,Math.min(1,.4+len*.4),Math.min(1,.4+len*.4)); M4.setPosition(c.xc,yHi-.35,zLo+(s+.5)*VIS.Z/NS);
+    fieldMesh.setMatrixAt(n++,M4);
+  }
+  fieldMesh.instanceMatrix.needsUpdate=true;
+}
+function drawPSU(){
+  if(!psuCanvas)return;
+  var g=psuCanvas.getContext('2d'), w=psuCanvas.width, h=psuCanvas.height;
+  g.fillStyle='#0b1915';g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(120,255,200,.12)';g.lineWidth=2;g.strokeRect(6,6,w-12,h-12);
+  var on=st.on;
+  g.fillStyle=on?'#7dffc4':'#2f5246';g.font='600 22px "JetBrains Mono", monospace';g.textBaseline='top';
+  g.fillText('U, В',24,20);g.fillText('I, А',w/2+14,20);
+  g.font='600 70px "JetBrains Mono", monospace';
+  g.fillText(on?st.V.toFixed(2):'0.00',24,58); g.fillText(on?Itot.toFixed(2):'0.00',w/2+14,58);
+  g.font='500 18px "JetBrains Mono", monospace';g.fillStyle=on?'rgba(125,255,196,.7)':'#2f5246';
+  g.fillText(on?'P = '+(st.V*Itot).toFixed(1)+' Вт':'ВЫКЛ',24,140);
+  psuScreen.material.map.needsUpdate=true;
+}
+function labelsVisible(){labelR.domElement.style.display=st.labels?'':'none';}
+function themeSync(){
+  var dk=isDark(); tokC={};
+  shadow.material.opacity=dk?.95:.55;
+  if(fieldMesh)fieldMesh.material.color.set(dk?0xffd166:0xd18b00);
+  MAT.wireB.color.set(dk?0x59616b:0x30363d);
+}
+
+/* ================= Камера ================= */
+var tween=null, userTook=false;
+var VIEWS={
+  iso:function(){return {p:[7.7,5.6,12.2],t:[0,.4,0]};},
+  front:function(){return {p:[0,1.0,17.5],t:[0,.4,0]};},
+  top:function(){return {p:[0,19.5,3.4],t:[0,0,.3]};},
+  mem:function(){var m=L.membranes[0];return {p:[m.x+2.7,1.0,4.9],t:[m.x,0,1.6],close:true};}
+};
+function fitScale(close){var a=camera.aspect;return close?Math.max(1,1.15/a):Math.max(1,(a<1?1.42:1.72)/a);}
+function goView(name,dur){
+  var v=VIEWS[name](), t=new V3(v.t[0],v.t[1],v.t[2]);
+  var p=new V3(v.p[0],v.p[1],v.p[2]).sub(t).multiplyScalar(fitScale(v.close)).add(t);
+  flyTo(p,t,dur);
+  document.querySelectorAll('.views button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.view===name?'true':'false');});
+}
+function flyTo(p,t,dur){
+  if(dur===undefined)dur=1.1; if(reduceMotion)dur=0;
+  tween={p0:camera.position.clone(),t0:controls.target.clone(),p1:p,t1:t,t:0,d:dur};
+}
+function tweenStep(dt){
+  if(!tween)return;
+  tween.t+=dt; var f=tween.d>0?Math.min(1,tween.t/tween.d):1, e=f<.5?4*f*f*f:1-Math.pow(-2*f+2,3)/2;
+  camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e);
+  if(f>=1)tween=null;
+}
+// колесо без Ctrl прокручивает страницу, с Ctrl (или щипок на тачпаде) — масштабирует модель
+var wheelTip=0;
+stage.addEventListener('wheel',function(e){
+  if(e.ctrlKey||e.metaKey)return;
+  e.stopPropagation();
+  var now=performance.now(); if(now-wheelTip>4000){wheelTip=now; var hEl=$('hint'); hEl.textContent='Чтобы приблизить, крутите колесо с зажатым Ctrl'; hEl.classList.add('flash'); setTimeout(function(){hEl.textContent=HINT;hEl.classList.remove('flash');},2600);}
+},true);
+var HINT=$('hint').textContent;
+controls.addEventListener('start',function(){tween=null;userTook=true;stage.classList.add('grabbing');
+  document.querySelectorAll('.views button').forEach(function(b){b.setAttribute('aria-pressed','false');});});
+controls.addEventListener('end',function(){stage.classList.remove('grabbing');});
+function resize(){
+  var w=stage.clientWidth,h=stage.clientHeight; if(!w||!h)return;
+  renderer.setSize(w,h,false); labelR.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage); else addEventListener('resize',resize);
+
+/* ================= Подсказки по клику ================= */
+var ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), downAt=null, infoSel=null;
+renderer.domElement.addEventListener('pointerdown',function(e){downAt={x:e.clientX,y:e.clientY,t:performance.now()};});
+renderer.domElement.addEventListener('pointerup',function(e){
+  if(!downAt)return; var d=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y), dt=performance.now()-downAt.t; downAt=null;
+  if(d>6||dt>500)return;
+  var rc=renderer.domElement.getBoundingClientRect();
+  ndc.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);
+  ray.setFromCamera(ndc,camera);
+  var hits=ray.intersectObjects(pickables,false);
+  if(!hits.length){hideInfo();return;}
+  // мембрана важнее воды, если попали почти одновременно
+  var hit=hits[0];
+  for(var i=0;i<Math.min(hits.length,4);i++){if(hits[i].object.userData.kind!=='ch'&&hits[i].distance-hit.distance<.6){hit=hits[i];break;}}
+  showInfo(hit.object.userData);
+});
+function avgE(k){var e=0;for(var s=0;s<NS;s++)e+=st.on?js[s]/kap[k*NS+s]:0;return e/NS;}
+var INFO={
+  mem:function(u){var m=L.membranes[u.mi];return m.type==='CEM'?
+    {t:'Катионообменная мембрана (КОМ)',d:'Полимерная плёнка с закреплёнными группами −SO₃⁻. Их отрицательный заряд притягивает катионы (Na⁺, Ca²⁺, Mg²⁺) и отталкивает анионы, поэтому мембрана пропускает почти только катионы.',l:function(){return 'Селективность '+fmt(st.P*100,0)+' % · сопротивление 2,5 Ом·см²';}}:
+    {t:'Анионообменная мембрана (АОМ)',d:'Закреплённые группы −N⁺(CH₃)₃ заряжены положительно. Они пропускают анионы (Cl⁻, SO₄²⁻) и задерживают катионы.',l:function(){return 'Селективность '+fmt(st.P*100,0)+' % · сопротивление 3,0 Ом·см²';}};},
+  ch:function(u){var c=L.chambers[u.k], k=u.k;
+    var live=function(){var a=chamberGL(k,0,0), b=chamberGL(k,NS-1,NS-1), m=chamberGL(k,0,NS-1);
+      return (st.mode==='flow'?'Вход '+fmtGL(a)+' г/л → выход '+fmtGL(b)+' г/л':'Сейчас '+fmtGL(m)+' г/л (было '+fmtGL(feedGL)+')')+' · поле '+fmt(avgE(k)/100,2)+' В/см';};
+    if(c.type==='D')return {t:'Камера обессоливания Д'+(st.N>1?c.n:''),d:'Сюда подают солёный раствор. Катионы уходят влево через КОМ, анионы — вправо через АОМ. Чем дальше вода продвигается по камере, тем меньше в ней солей.',l:live};
+    if(c.type==='C')return {t:'Камера концентрата К'+c.n,d:'Ионы приходят сюда из соседних камер Д, а выйти не могут: слева их не пускает АОМ, справа — КОМ. Здесь собирается рассол.',l:live};
+    if(c.type==='Ecat')return {t:'Катодная камера',d:'Сюда приходят катионы. На катоде вода восстанавливается: выделяется водород и образуются ионы OH⁻, раствор становится щелочным.',l:live};
+    return {t:'Анодная камера',d:'Сюда приходят анионы. На аноде вода окисляется: выделяется кислород и образуются ионы H⁺, раствор становится кислым. При хлоридах выделяется и хлор.',l:live};},
+  el:function(u){return u.which==='cat'?
+    {t:'Катод (−), нержавеющая сталь',d:'Электроны приходят по проводу от источника и восстанавливают воду: 2H₂O + 2e⁻ → H₂↑ + 2OH⁻. Пузырьки у катода — это водород.',l:function(){return 'Водород: '+fmt(Itot/(2*F)*22.4*60*1000,1)+' мл/мин (при н. у.)';}}:
+    {t:'Анод (+), титановая сетка с покрытием',d:'Здесь вода окисляется: 2H₂O → O₂↑ + 4H⁺ + 4e⁻. Кислорода выделяется вдвое меньше по объёму, чем водорода. Сетка нужна, чтобы газ легко уходил.',l:function(){return 'Кислород: '+fmt(Itot/(4*F)*22.4*60*1000,1)+' мл/мин (при н. у.)';}};},
+  psu:function(){return {t:'Источник постоянного тока',d:'Держит заданное напряжение. Ток зависит от того, насколько хорошо раствор и мембраны его проводят.',l:function(){return 'U '+fmt(st.V,2)+' В · I '+fmt(Itot,2)+' А · P '+fmt(st.V*Itot,1)+' Вт';}};},
+  pipe:function(u){
+    if(u.which==='in')return {t:'Подача исходного раствора',d:'Один и тот же раствор подают во все камеры снизу у задней стенки. Дальше он течёт вдоль мембран к передней стенке.',l:function(){return st.mode==='flow'?'Солёность '+fmtGL(feedGL)+' г/л · скорость '+fmt(st.flow*100,1)+' см/с':'Сейчас подача перекрыта: режим без протока';}};
+    return u.which==='d'?{t:'Выход обессоленной воды',d:'Собирает воду из всех камер Д.',l:function(){return 'Солёность '+fmtGL(dOutE)+' г/л';}}:
+    {t:'Выход концентрата',d:'Собирает рассол из камер К и электродных камер.',l:function(){return 'Солёность '+fmtGL(cOutE)+' г/л';}};}
+};
+function showInfo(u){var f=INFO[u.kind];if(!f)return;infoSel=f(u);$('infoT').textContent=infoSel.t;$('infoD').textContent=infoSel.d;$('infoL').textContent=infoSel.l();$('info').hidden=false;}
+function hideInfo(){infoSel=null;$('info').hidden=true;}
+$('infoX').onclick=hideInfo;
+
+/* ================= Графики ================= */
+var tokC={};
+function tok(n){var v=tokC[n];if(v===undefined)v=tokC[n]=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return v;}
+function niceMax(v){if(v<=0)return 1;var e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e;}
+function lineChart(cv,lines,yMaxHint){
+  var dpr=Math.min(devicePixelRatio||1,2), w=cv.clientWidth, h=cv.clientHeight; if(!w)return;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  var ink=tok('--mute'), line=tok('--line'), T=series.t, n=T.length;
+  var padL=38,padR=8,padT=8,padB=20, W=w-padL-padR, Hh=h-padT-padB;
+  var t1=n?T[n-1]:0, win=Math.max(30,Math.min(120,t1)), t0=t1-win;
+  var ymax=yMaxHint||0; lines.forEach(function(l){for(var i=0;i<n;i++)if(T[i]>=t0&&l.d[i]>ymax)ymax=l.d[i];});
+  ymax=niceMax(ymax*1.08);
+  g.font='500 10.5px '+tok('--font-mono'); g.fillStyle=ink; g.strokeStyle=line; g.lineWidth=1;
+  for(var q=0;q<=4;q++){var y=padT+Hh-q/4*Hh; g.globalAlpha=q?.6:1; g.beginPath();g.moveTo(padL,y+.5);g.lineTo(padL+W,y+.5);g.stroke(); g.globalAlpha=1;
+    var val=ymax*q/4; g.textAlign='right'; g.textBaseline='middle'; g.fillText(val===0?'0':val>=10?String(Math.round(val)):fmt(val,val<1?2:1),padL-6,y);}
+  g.textAlign='center';g.textBaseline='top';
+  var step=win>80?30:win>40?15:10;
+  for(var tt=Math.ceil(t0/step)*step;tt<=t1;tt+=step){var x=padL+(tt-t0)/win*W; g.fillText(Math.round(tt)+' с',x,padT+Hh+5);}
+  lines.forEach(function(l){
+    g.save(); g.beginPath(); var first=true;
+    for(var i=0;i<n;i++){if(T[i]<t0)continue;var x=padL+(T[i]-t0)/win*W, y=padT+Hh-Math.min(l.d[i],ymax*1.02)/ymax*Hh; if(first){g.moveTo(x,y);first=false;}else g.lineTo(x,y);}
+    g.strokeStyle=l.c; g.lineWidth=l.w||2; if(l.dash)g.setLineDash(l.dash); g.lineJoin='round'; g.stroke();
+    if(l.fill&&!first){g.setLineDash([]);g.lineTo(padL+W,padT+Hh);g.lineTo(padL+(Math.max(T[0],t0)-t0)/win*W,padT+Hh);g.closePath();g.globalAlpha=.12;g.fillStyle=l.c;g.fill();}
+    g.restore();
+    if(n&&!l.dash){var xe=padL+W, ye=padT+Hh-Math.min(l.d[n-1],ymax*1.02)/ymax*Hh; g.beginPath();g.arc(xe,ye,3.2,0,7);g.fillStyle=l.c;g.fill();}
+  });
+}
+function drawCharts(){
+  var feed=series.t.map(function(){return feedGL;});
+  lineChart($('ch1'),[{d:feed,c:tok('--mute'),dash:[5,4],w:1.5},{d:series.c,c:tok('--cl')},{d:series.d,c:tok('--na'),fill:true}]);
+  lineChart($('ch2'),[{d:series.jl,c:tok('--crit'),dash:[5,4],w:1.6},{d:series.j,c:tok('--accent'),fill:true}]);
+  var parts=[['el','Реакции на электродах','--elx'],['mem','Мембраны','--aem'],['dil','Камеры Д (обессоливание)','--na'],['conc','Камеры К и электродные','--cl'],['don','Мембранный потенциал','--don']];
+  var vb=$('vbar'), vl=$('vleg'), tot=0; parts.forEach(function(p){tot+=Math.max(0,bd[p[0]]);});
+  if(!vb.children.length){parts.forEach(function(p){var s=document.createElement('span');s.style.background='var('+p[2]+')';vb.appendChild(s);
+    var li=document.createElement('li');li.style.setProperty('--c','var('+p[2]+')');li.innerHTML='<span>'+p[1]+'</span><em>—</em>';vl.appendChild(li);});}
+  parts.forEach(function(p,i){var v=bdOn?Math.max(0,bd[p[0]]):0; vb.children[i].style.flexGrow=bdOn?(v/tot*1000).toFixed(0):0; vl.children[i].querySelector('em').textContent=bdOn?fmt(bd[p[0]],2)+' В':'—';});
+  $('vnote').textContent=!st.on?'Ток выключен.':!bdOn?'Напряжения не хватает даже на реакции на электродах — ток не идёт.':
+    'Всего '+fmt(st.V,2)+' В. Полезная работа — перенос ионов; остальное уходит в тепло и на реакции.';
+}
+
+/* ================= Интерфейс ================= */
+var chip=$('chip');
+function setChip(cls,txt){chip.className='chip '+cls;chip.textContent=txt;}
+function updateChip(r){
+  if(st.paused){setChip('','Пауза');return;}
+  if(!st.on){setChip('','Ток выключен: ионы двигаются хаотично');return;}
+  if(!bdOn){setChip('warn','Мало напряжения: реакциям на электродах нужно больше 1,8 В');return;}
+  var p=Math.round(r.ratio*100);
+  if(r.ratio<.8)setChip('ok','Режим в норме: ток '+p+' % от предельного');
+  else if(r.ratio<1)setChip('warn','Близко к предельному току: '+p+' %');
+  else setChip('crit','Предельный ток превышен ('+p+' %): у мембран расщепляется вода');
+}
+function updateKPI(){
+  var r=readout(), flow=st.mode==='flow';
+  $('kRem').textContent=fmt(r.rem*100,0)+' %'; $('kRemBar').style.width=(r.rem*100).toFixed(1)+'%';
+  $('kRemSub').textContent=(flow?'на выходе ':'в камерах Д ')+fmtGL(r.dOut)+' г/л из '+fmtGL(feedGL);
+  $('kI').textContent=fmt(r.I,r.I<10?2:1)+' А'; $('kISub').textContent=fmt(r.j,0)+' А/м² · '+fmt(r.P,1)+' Вт';
+  $('kEta').textContent=isFinite(r.eta)&&st.on&&r.I>.01?fmt(r.eta*100,0)+' %':'—';
+  $('kE').textContent=r.E>0?fmt(r.E,r.E<10?2:1):'—';
+  $('kESub').textContent=flow?'кВт·ч на 1 м³ обессоленной воды':'кВт·ч на 1 м³ с начала опыта';
+  updateChip(r);
+  if(st.auto){$('volt').value=st.V;$('voltOut').textContent=fmt(st.V,2)+' В';}
+  for(var k=0;k<NC;k++){var sm=chamberLbl[k]&&chamberLbl[k].querySelector('small'); if(sm)sm.textContent=fmtGL(chamberGL(k,0,NS-1))+' г/л';}
+  if(infoSel)$('infoL').textContent=infoSel.l();
+  drawPSU();
+}
+function legend(){
+  var h='', cat=[], an=[];
+  SP.forEach(function(s,i){if(feedC[i]>0)(s.z>0?cat:an).push('<span style="--c:'+s.col+'">'+s.lab+' · '+s.name+'</span>');});
+  for(var r=0;r<Math.max(cat.length,an.length);r++)h+=(cat[r]||'<span aria-hidden="true"></span>')+(an[r]||'<span aria-hidden="true"></span>');
+  h+='<span style="--c:'+SPEC.H.col+'">H⁺ · у анода</span><span style="--c:'+SPEC.OH.col+'">OH⁻ · у катода</span>';
+  h+='<span class="sq" style="--c:var(--cem)">КОМ</span><span class="sq" style="--c:var(--aem)">АОМ</span>';
+  h+='<span class="wide">Цвет воды в камере: чем гуще, тем больше солей. Жёлтые точки на проводах — электроны.</span>';
+  $('legend').innerHTML=h;
+}
+function syncControls(){
+  var vm=vMax(), vin=$('volt'); vin.max=vm; vin.value=st.V;
+  $('voltOut').textContent=fmt(st.V,2)+' В';
+  $('flow').value=st.flow*100; $('flowOut').textContent=fmt(st.flow*100,1)+' см/с';
+  $('rF').classList.toggle('off',st.mode!=='flow'); $('flow').disabled=st.mode!=='flow';
+  $('lgD').textContent=st.mode==='flow'?'Д на выходе':'в камерах Д'; $('lgC').textContent=st.mode==='flow'?'К на выходе':'в камерах К';
+  $('perm').value=Math.round(st.P*100); $('permOut').textContent=Math.round(st.P*100)+' %';
+  $('power').setAttribute('aria-pressed',st.on?'true':'false'); $('powerTxt').textContent=st.on?'Выключить ток':'Включить ток';
+  $('pause').setAttribute('aria-pressed',st.paused?'true':'false'); $('pause').textContent=st.paused?'Пуск':'Пауза';
+  document.querySelectorAll('input[name=speed]').forEach(function(i){i.checked=+i.value===st.speed;});
+  document.querySelectorAll('input[name=mode]').forEach(function(i){i.checked=i.value===st.mode;});
+  document.querySelectorAll('input[name=pairs]').forEach(function(i){i.checked=+i.value===st.N;});
+  document.querySelectorAll('input[name=preset]').forEach(function(i){i.checked=i.value===st.preset;});
+  $('tLabels').checked=st.labels; $('tField').checked=st.field; $('tRotate').checked=st.rotate; $('autoV').checked=st.auto;
+}
+function warm(sec){var n=Math.round(sec/.02);for(var i=0;i<n;i++)physics(.02);}
+function newExperiment(rebuild){
+  if(rebuild){buildModel();buildStack();buildIons();legend();themeSync();}
+  else fillFeed();
+  count(); electrical(0); st.V=autoTarget(); electrical(0);
+  // проточный режим сразу показываем в установившемся состоянии
+  if(st.mode==='flow'&&st.on)warm(40);
+  syncControls(); updateKPI(); drawCharts();
+}
+$('power').onclick=function(){st.on=!st.on;syncControls();};
+$('pause').onclick=function(){st.paused=!st.paused;syncControls();updateChip(readout());};
+$('reset').onclick=function(){fillFeed();syncControls();updateKPI();drawCharts();};
+$('volt').oninput=function(){st.V=+this.value;st.auto=false;$('autoV').checked=false;$('voltOut').textContent=fmt(st.V,2)+' В';};
+$('autoV').onchange=function(){st.auto=this.checked;};
+$('flow').oninput=function(){st.flow=this.value/100;$('flowOut').textContent=fmt(st.flow*100,1)+' см/с';};
+$('perm').oninput=function(){st.P=this.value/100;$('permOut').textContent=this.value+' %';};
+document.querySelectorAll('input[name=speed]').forEach(function(i){i.onchange=function(){st.speed=+i.value;};});
+document.querySelectorAll('input[name=mode]').forEach(function(i){i.onchange=function(){st.mode=i.value; if(st.mode==='batch'&&st.speed<5)st.speed=5; if(st.mode==='flow'&&st.speed>2)st.speed=1; newExperiment(false);};});
+document.querySelectorAll('input[name=pairs]').forEach(function(i){i.onchange=function(){st.N=+i.value;newExperiment(true);};});
+document.querySelectorAll('input[name=preset]').forEach(function(i){i.onchange=function(){st.preset=i.value;newExperiment(true);};});
+$('tLabels').onchange=function(){st.labels=this.checked;labelsVisible();};
+$('tField').onchange=function(){st.field=this.checked;if(fieldMesh)fieldMesh.visible=st.field;};
+$('tRotate').onchange=function(){st.rotate=this.checked;};
+document.querySelectorAll('.views button').forEach(function(b){b.onclick=function(){goView(b.dataset.view);};});
+if(mq.addEventListener)mq.addEventListener('change',themeSync);
+new MutationObserver(function(){themeSync();drawCharts();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ================= Пошаговое объяснение ================= */
+var TOUR=[
+  {t:'Из чего состоит аппарат',d:'Это пакет тонких камер. Между ними чередуются мембраны двух типов: зелёные катионообменные (КОМ) и фиолетовые анионообменные (АОМ). По краям стоят катод и анод, сверху — источник постоянного тока.',view:'iso'},
+  {t:'Ток и электроды',d:'Источник гонит электроны по проводам — это жёлтые точки. На катоде вода разлагается на водород и OH⁻, на аноде — на кислород и H⁺. Пузырьки — это газы. А в растворе ток переносят сами ионы.',cam:function(){var c=L.chambers[0];return {p:[c.xc-3.4,4.6,7.6],t:[c.xc+.8,1.2,0],close:true};},hl:'el'},
+  {t:'Катионы уходят через КОМ',d:'Положительные ионы Na⁺, Ca²⁺ и Mg²⁺ тянутся к катоду. Зелёная мембрана с закреплёнными группами −SO₃⁻ пропускает их, а анионы отталкивает.',view:'mem',hl:'cem'},
+  {t:'Анионы уходят через АОМ',d:'Отрицательные ионы Cl⁻ и SO₄²⁻ тянутся к аноду и проходят через фиолетовую мембрану. Вернуться в камеру Д не может ни тот, ни другой тип ионов.',cam:function(){var m=L.membranes[1];return {p:[m.x+2.7,1.0,4.9],t:[m.x,0,1.6],close:true};},hl:'aem'},
+  {t:'Вода течёт и очищается',d:'Раствор входит у задней стенки и течёт к передней. Чем дальше вода продвинулась по камере Д, тем светлее её цвет: солей всё меньше. В камерах К, наоборот, собирается рассол.',view:'top',setup:function(){if(st.mode!=='flow'){st.mode='flow';st.speed=1;newExperiment(false);}}},
+  {t:'Предел: вода начинает распадаться',d:'Сейчас напряжение поднято выше нормы. Возле мембран в камере Д не хватает ионов, и вода распадается на H⁺ и OH⁻ — это вспышки. Выход по току падает, расход энергии растёт. Жёлтые стрелки — электрическое поле: оно сильнее там, где вода чище.',view:'iso',setup:function(){st.auto=false;st.V=Math.min(vMax(),autoTarget()+1.8);st.field=true;if(fieldMesh)fieldMesh.visible=true;syncControls();}}
+];
+var tourI=-1, tourSaved=null, hl=null;
+function tourShow(i){
+  if(tourSaved&&i<TOUR.length-1&&tourI===TOUR.length-1)restoreV();
+  tourI=i; var s=TOUR[i];
+  $('tourN').textContent='Шаг '+(i+1)+' из '+TOUR.length; $('tourT').textContent=s.t; $('tourD').textContent=s.d;
+  $('tourPrev').disabled=i===0; $('tourNext').textContent=i===TOUR.length-1?'Готово':'Дальше';
+  var dots=$('tourDots'); dots.innerHTML=''; TOUR.forEach(function(_,k){var e=document.createElement('i'); if(k===i)e.className='on'; dots.appendChild(e);});
+  if(!st.on){st.on=true;syncControls();}
+  if(st.paused){st.paused=false;syncControls();}
+  if(s.setup)s.setup();
+  hl=s.hl||null;
+  if(s.view)goView(s.view,1.4);
+  else{var v=s.cam(), t=new V3(v.t[0],v.t[1],v.t[2]); flyTo(new V3(v.p[0],v.p[1],v.p[2]).sub(t).multiplyScalar(fitScale(v.close)).add(t),t,1.4);}
+}
+function restoreV(){if(!tourSaved)return; st.auto=tourSaved.auto; st.V=tourSaved.V; st.field=tourSaved.field; if(fieldMesh)fieldMesh.visible=st.field; syncControls();}
+function tourStart(){tourSaved={V:st.V,auto:st.auto,field:st.field}; hideInfo(); $('tour').hidden=false; stage.classList.add('touring'); tourShow(0); $('tourNext').focus({preventScroll:true});}
+function tourEnd(){restoreV(); tourSaved=null; tourI=-1; hl=null; $('tour').hidden=true; stage.classList.remove('touring'); goView('iso',1.2); $('tourBtn').focus({preventScroll:true});}
+$('tourBtn').onclick=tourStart; $('tourX').onclick=tourEnd;
+$('tourNext').onclick=function(){if(tourI<TOUR.length-1)tourShow(tourI+1); else tourEnd();};
+$('tourPrev').onclick=function(){if(tourI>0)tourShow(tourI-1);};
+document.addEventListener('keydown',function(e){
+  if(tourI<0)return;
+  if(e.key==='Escape')tourEnd(); else if(e.key==='ArrowRight')$('tourNext').click(); else if(e.key==='ArrowLeft')$('tourPrev').click();
+});
+var hlT=0;
+function highlightStep(dt){
+  hlT+=dt; var p=.25+.3*(1+Math.sin(hlT*4))/2;
+  MAT.cem.emissiveIntensity=hl==='cem'?p:0; MAT.aem.emissiveIntensity=hl==='aem'?p:0;
+  MAT.cath.emissiveIntensity=hl==='el'?p*.8:0; MAT.anode.emissiveIntensity=hl==='el'?p*.8:0;
+  var pm=st.mode==='flow'?1:.35; MAT.pipeIn.opacity=MAT.pipeD.opacity=MAT.pipeC.opacity=pm;
+}
+
+/* ================= Мембрана под микроскопом ================= */
+var mc=$('micro'), mx=mc.getContext('2d'), mP=[], B0=.38, B1=.62, SITE_X=[.43,.5,.57], SITE_Y=[.14,.32,.5,.68,.86];
+function newMP(p,counter,edge){
+  var dir=p===0?-1:1, o={p:p,counter:counter,y:.08+Math.random()*.84,st:0,t:0,col:0,row:0,flash:0};
+  o.cation=(p===0)===counter;
+  if(counter){o.dir=dir;o.x=dir<0?(edge?1.03:.66+Math.random()*.32):(edge?-.03:.02+Math.random()*.32);}
+  else{o.dir=-dir;o.x=o.dir>0?.03+Math.random()*.3:.67+Math.random()*.3;}
+  return o;
+}
+function microInit(){mP=[];for(var p=0;p<2;p++)for(var i=0;i<17;i++)mP.push(newMP(p,i<10,false));}
+microInit();
+function microStep(dt){
+  var on=st.on&&!st.paused; if(st.paused)return;
+  for(var i=0;i<mP.length;i++){
+    var o=mP[i], j=.0045*Math.sqrt(Math.max(dt,0)*60);
+    o.flash=Math.max(0,o.flash-dt);
+    if(o.st===1){ // внутри мембраны: прыжки от группы к группе
+      var cols=o.dir>0?SITE_X:SITE_X.slice().reverse(), tx=cols[o.col], ty=SITE_Y[o.row];
+      var dx=tx-o.x, dy=ty-o.y, d=Math.hypot(dx,dy);
+      if(o.t>0){o.t-=dt;}
+      else if(d>.004){var sp=Math.min(d,.55*dt);o.x+=dx/d*sp;o.y+=dy/d*sp;}
+      else{o.t=on?.28:.6; if(on){o.col++; if(o.col>=3){o.st=2;}} }
+      if(o.st===2){o.x=o.dir>0?B1+.01:B0-.01;}
+      continue;
+    }
+    var vx=on?o.dir*.16:0;
+    o.x+=vx*dt+gauss()*j; o.y+=gauss()*j; o.y=clamp(o.y,.06,.94);
+    if(o.counter&&o.st===0){
+      var hit=o.dir<0?o.x<=B1:o.x>=B0;
+      if(hit){ if(on){o.st=1;o.col=0;o.t=0;var best=0,bd2=9;SITE_Y.forEach(function(y,r){if(Math.abs(y-o.y)<bd2){bd2=Math.abs(y-o.y);best=r;}});o.row=best;} else o.x=o.dir<0?B1+.005:B0-.005; }
+    }else if(!o.counter){
+      if(o.dir>0&&o.x>=B0-.03){o.x=B0-.03-Math.random()*.03;o.flash=.35;}
+      if(o.dir<0&&o.x<=B1+.03){o.x=B1+.03+Math.random()*.03;o.flash=.35;}
+      if(o.x<.02)o.x=.02; if(o.x>.98)o.x=.98;
+    }else{ // уже прошёл
+      if(o.st===2&&(o.x<B0-.06||o.x>B1+.06))o.st=3;
+    }
+    if(o.counter&&(o.x<-.04||o.x>1.04)){mP[i]=newMP(o.p,true,true);}
+    if(o.counter&&o.st===3&&!on){ if(o.dir<0&&o.x>B0-.02)o.x=B0-.02; if(o.dir>0&&o.x<B1+.02)o.x=B1+.02; }
+  }
+}
+function microDraw(){
+  var dpr=Math.min(devicePixelRatio||1,2), w=mc.clientWidth, h=mc.clientHeight; if(!w)return;
+  if(mc.width!==Math.round(w*dpr)||mc.height!==Math.round(h*dpr)){mc.width=Math.round(w*dpr);mc.height=Math.round(h*dpr);}
+  var g=mx; g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  var stack=w<620, pw=stack?w:(w-14)/2, ph=stack?(h-14)/2:h;
+  var cNa=tok('--na'), cCl=tok('--cl'), ink=tok('--ink'), mute=tok('--mute'), bg2=tok('--surface-2');
+  for(var p=0;p<2;p++){
+    var ox=stack?0:p*(pw+14), oy=stack?p*(ph+14):0, cem=p===0, mcol=tok(cem?'--cem':'--aem');
+    var top=30, bot=26, ih=ph-top-bot;
+    g.save(); g.translate(ox,oy);
+    g.fillStyle=bg2; roundRect(g,0,0,pw,ph,12); g.fill();
+    // полоса мембраны
+    var x0=B0*pw, x1=B1*pw;
+    g.globalAlpha=.16; g.fillStyle=mcol; g.fillRect(x0,top,x1-x0,ih); g.globalAlpha=1;
+    g.strokeStyle=mcol; g.lineWidth=1.5; g.strokeRect(x0+.5,top+.5,x1-x0-1,ih-1);
+    g.globalAlpha=.35; g.lineWidth=1.2;
+    for(var k=0;k<6;k++){g.beginPath();for(var yy=0;yy<=ih;yy+=6){var xx=x0+(k+.5)/6*(x1-x0)+Math.sin(yy/18+k*1.3)*5; if(yy===0)g.moveTo(xx,top+yy); else g.lineTo(xx,top+yy);} g.stroke();}
+    g.globalAlpha=1;
+    // закреплённые группы
+    SITE_X.forEach(function(sx){SITE_Y.forEach(function(sy){var X=sx*pw,Y=top+sy*ih; g.beginPath();g.arc(X,Y,8,0,7);g.fillStyle=mcol;g.fill();
+      g.fillStyle='#fff';g.font='700 12px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(cem?'−':'+',X,Y+.5);});});
+    // подписи
+    g.fillStyle=mcol; g.font='600 13px '+tok('--font-display'); g.textAlign='center'; g.textBaseline='alphabetic';
+    g.fillText(cem?'КОМ · группы −SO₃⁻':'АОМ · группы −N⁺(CH₃)₃',pw/2,19);
+    g.fillStyle=mute; g.font='500 11.5px '+tok('--font-body');
+    g.textAlign='left'; g.fillText(cem?'К — концентрат':'Д — обессоливание',10,ph-9);
+    g.textAlign='right'; g.fillText(cem?'Д — обессоливание':'К — концентрат',pw-10,ph-9);
+    g.textAlign='left'; g.fillText('← к катоду (−)',10,19); g.textAlign='right'; g.fillText('к аноду (+) →',pw-10,19);
+    // ионы
+    for(var i=0;i<mP.length;i++){
+      var o=mP[i]; if(o.p!==p)continue;
+      var X=o.x*pw, Y=top+o.y*ih, r=o.cation?8.5:10.5, col=o.cation?cNa:cCl;
+      if(X<-r||X>pw+r)continue;
+      if(o.flash>0){g.beginPath();g.arc(X,Y,r+6*(1-o.flash/.35)+2,0,7);g.strokeStyle=col;g.globalAlpha=o.flash/.35*.8;g.lineWidth=2;g.stroke();g.globalAlpha=1;}
+      g.beginPath();g.arc(X,Y,r,0,7);g.fillStyle=col;g.fill();
+      g.fillStyle='#fff';g.font='700 '+(o.cation?11:13)+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(o.cation?'+':'−',X,Y+.5);
+    }
+    g.restore();
+  }
+  g.fillStyle=ink;
+}
+function roundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+var microVisible=true;
+if(window.IntersectionObserver)new IntersectionObserver(function(es){microVisible=es[0].isIntersecting;}).observe(mc);
+window.__layer2Frame=function(dt,dtp){
+  highlightStep(dt);
+  if(microVisible){microStep(Math.min(dt,.05)*Math.min(Math.max(st.speed,.5),2));microDraw();}
+};
+
+/* ================= Запуск ================= */
+newExperiment(true);
+resize();
+var iso=VIEWS.iso(), fs=fitScale(false);
+var pFinal=new V3(iso.p[0],iso.p[1],iso.p[2]).sub(new V3(0,.4,0)).multiplyScalar(fs).add(new V3(0,.4,0));
+if(reduceMotion){camera.position.copy(pFinal);st.paused=true;syncControls();}
+else{camera.position.copy(pFinal.clone().multiplyScalar(1.7).add(new V3(-6,3,0)));flyTo(pFinal,new V3(0,.4,0),1.8);}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){drawPSU();drawCharts();});
+var last=performance.now(), uiT=0, chT=0;
+function frame(now){
+  var dt=Math.min((now-last)/1000,.1); last=now;
+  var dtp=st.paused?0:dt*st.speed;
+  if(dtp>0){var n=Math.max(1,Math.ceil(dtp/.02)),h=dtp/n;for(var i=0;i<n;i++)physics(h);}
+  fxStep(dtp); electronsStep(st.paused?0:dt*Math.min(st.speed,2));
+  syncIons(); syncWater(); syncField();
+  if(window.__layer2Frame)window.__layer2Frame(dt,dtp,now);
+  controls.autoRotate=st.rotate&&!tween; tweenStep(dt); controls.update();
+  renderer.render(scene,camera); labelR.render(scene,camera);
+  uiT+=dt; chT+=dt;
+  if(uiT>.2){uiT=0;updateKPI();}
+  if(chT>.35){chT=0;drawCharts();}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
